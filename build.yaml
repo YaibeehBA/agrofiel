@@ -1,0 +1,10 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Los getters Dart van en camelCase (loteId, cantidadCajas...),
+          # pero las columnas SQL generadas deben coincidir con el DDL de
+          # Postgres (lote_id, cantidad_cajas...). Esta opción hace esa
+          # conversión automáticamente al generar el schema local.
+          case_from_dart_to_sql: snake_case
