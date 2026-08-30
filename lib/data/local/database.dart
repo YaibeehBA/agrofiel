@@ -42,6 +42,7 @@ part 'database.g.dart';
     SyncCursors,
     ComprasCajas,
     AbonosCompraCajas,
+    AjustesCosecha,
   ],
 )
 class AppDatabase extends _$AppDatabase {

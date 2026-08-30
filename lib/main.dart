@@ -5,7 +5,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/theme/app_theme.dart';
-import 'presentation/shell/main_shell.dart';
+import 'core/di/providers.dart';
+import 'core/session/sesion_actual_supabase.dart';
+import 'core/session/dispositivo_id_provider.dart';
+import 'data/remote/supabase_client_provider.dart';
+import 'presentation/auth/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,13 +22,24 @@ Future<void> main() async {
     publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
-  // NOTA: falta el wiring de SesionActualSupabase + dispositivoId real (ver
-  // comentario en lib/core/session/sesion_actual_supabase.dart) — pendiente
-  // hasta que exista la pantalla de login. Por ahora `sesionActualProvider`
-  // usa `SesionActualFake` (lib/core/di/providers.dart), así que toda
-  // escritura local queda con el mismo tenant_id de prueba.
+  // `dispositivoId` se resuelve una sola vez, antes de runApp, porque
+  // `SesionActual.dispositivoId` es un getter síncrono — no se puede
+  // resolver de forma async dentro del árbol de providers sin convertir
+  // TODOS los providers que dependen de sesionActualProvider en
+  // FutureProvider, que sería un cambio enorme para algo que solo hace
+  // falta calcular una vez al arrancar.
+  final dispositivoId = await obtenerOCrearDispositivoId();
 
-  runApp(const ProviderScope(child: AgrofieldApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        sesionActualProvider.overrideWithValue(
+          SesionActualSupabase(supabaseClient, dispositivoId: dispositivoId),
+        ),
+      ],
+      child: const AgrofieldApp(),
+    ),
+  );
 }
 
 class AgrofieldApp extends StatelessWidget {
@@ -38,7 +53,7 @@ class AgrofieldApp extends StatelessWidget {
       theme: AppTheme.oscuro,
       darkTheme: AppTheme.oscuro,
       themeMode: ThemeMode.dark,
-      home: const MainShell(),
+      home: const AuthGate(),
     );
   }
 }

@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:agrofield_app/domain/entities/catalogos.dart';
-import 'package:agrofield_app/domain/entities/lote.dart';
-import 'package:agrofield_app/domain/services/calculadora_disponibilidad_lote.dart';
+import 'package:agrofield_app/domain/services/calculadora_disponibilidad_lote.dart'show CantidadExcedeDisponibleException;
 import 'package:agrofield_app/application/ventas/registrar_venta.dart';
+import 'package:agrofield_app/application/lotes/ajustar_cosecha.dart' show LoteCerradoException;
 import '../../core/theme/app_theme.dart';
 import '../../core/di/providers.dart';
+import '../../shared/formatters.dart';
 import '../../shared/widgets/estados.dart';
+import 'widgets/tarjeta_clasificacion_input.dart';
+import 'widgets/modal_resumen_registro.dart';
 import '../sectores/sectores_providers.dart';
 import 'lotes_providers.dart';
 
@@ -23,16 +26,19 @@ class RegistrarVentaScreen extends ConsumerStatefulWidget {
 }
 
 class _DetalleVentaRow {
-  String? clasificacionId;
+  final String clasificacionId;
   final controladorCantidad = TextEditingController();
   final controladorPrecio = TextEditingController();
+  _DetalleVentaRow({required this.clasificacionId});
 }
 
 class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
   final _formKey = GlobalKey<FormState>();
   String? _clienteId;
   DateTime _fecha = DateTime.now();
-  final List<_DetalleVentaRow> _detalles = [_DetalleVentaRow()];
+  final List<_DetalleVentaRow> _detalles = [];
+  bool _detallesInicializados = false;
+  Map<String, String> _nombresPorId = {};
   bool _guardando = false;
   String? _error;
 
@@ -66,45 +72,31 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
   Future<void> _guardar() async {
     final detalles = <DetalleVentaInput>[];
     for (final d in _detalles) {
-      final tieneAlgo = d.clasificacionId != null ||
-          d.controladorCantidad.text.trim().isNotEmpty ||
-          d.controladorPrecio.text.trim().isNotEmpty;
-      // Fila totalmente vacía (el usuario le dio "+ Agregar" pero nunca la
-      // tocó) — se ignora sin problema, es la única situación válida para
-      // saltarse una fila en silencio.
-      if (!tieneAlgo) continue;
-
-      // Cualquier fila con AL MENOS un campo lleno debe estar completa. Si
-      // se descarta en silencio una fila a medias (ej. cajas y precio
-      // puestos pero sin clasificación seleccionada), la venta se registra
-      // "bien" pero con menos cajas de las que el usuario realmente quería
-      // vender — eso pasó exactamente en el reporte de bug de esta fase.
-      if (d.clasificacionId == null) {
-        setState(() => _error =
-            'Falta seleccionar la clasificación en una de las filas.');
-        return;
-      }
       final cantidadTexto = d.controladorCantidad.text.trim();
       final precioTexto = d.controladorPrecio.text.trim();
+      final tieneAlgo = cantidadTexto.isNotEmpty || precioTexto.isNotEmpty;
+      if (!tieneAlgo) continue;
+
       if (cantidadTexto.isEmpty || precioTexto.isEmpty) {
-        setState(() =>
-            _error = 'Falta la cantidad de cajas o el precio en una de las filas.');
+        setState(() => _error =
+            'Completa cantidad y precio de "${_nombresPorId[d.clasificacionId] ?? 'esa clasificación'}", o déjala vacía si no se vendió.');
         return;
       }
       final cantidad = int.tryParse(cantidadTexto);
       final precio = double.tryParse(precioTexto);
       if (cantidad == null || cantidad <= 0) {
-        setState(() =>
-            _error = 'La cantidad de cajas debe ser un número mayor a 0.');
+        setState(() => _error =
+            'La cantidad de "${_nombresPorId[d.clasificacionId] ?? 'esa clasificación'}" debe ser mayor a 0.');
         return;
       }
       if (precio == null || precio < 0) {
-        setState(() => _error = 'El precio no es válido.');
+        setState(() => _error =
+            'El precio de "${_nombresPorId[d.clasificacionId] ?? 'esa clasificación'}" no es válido.');
         return;
       }
 
       detalles.add(DetalleVentaInput(
-        clasificacionId: d.clasificacionId!,
+        clasificacionId: d.clasificacionId,
         cantidadCajas: cantidad,
         precioUnitario: precio,
       ));
@@ -112,14 +104,52 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
 
     if (detalles.isEmpty) {
       setState(() =>
-          _error = 'Agrega al menos una clasificación con cajas y precio');
+          _error = 'Ingresa cantidad y precio de al menos una clasificación');
       return;
     }
 
-    setState(() {
-      _guardando = true;
-      _error = null;
-    });
+    setState(() => _error = null);
+
+    final total =
+        detalles.fold<double>(0, (acc, d) => acc + d.cantidadCajas * d.precioUnitario);
+
+    final confirmado = await ModalResumenRegistro.mostrar(
+      context,
+      titulo: 'Confirmar venta',
+      nota: 'Revisa que cada línea esté correcta antes de registrar.',
+      columnas: const [
+        ColumnaResumen('Clasif.', flex: 4),
+        ColumnaResumen('Cant.', flex: 2, alineacion: TextAlign.center),
+        ColumnaResumen('P. Unit.', flex: 3, alineacion: TextAlign.right),
+        ColumnaResumen('Subtotal', flex: 3, alineacion: TextAlign.right),
+      ],
+      filas: [
+        for (final d in detalles)
+          [
+            Text(_nombresPorId[d.clasificacionId] ?? 'Clasificación',
+                style: Theme.of(context).textTheme.bodyMedium,
+                overflow: TextOverflow.ellipsis),
+            Text('${d.cantidadCajas}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium),
+            Text(formatearDineroDouble(d.precioUnitario),
+                textAlign: TextAlign.right,
+                style: Theme.of(context).textTheme.bodyMedium),
+            Text(formatearDineroDouble(d.cantidadCajas * d.precioUnitario),
+                textAlign: TextAlign.right,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+          ],
+      ],
+      etiquetaTotal: 'Total a pagar',
+      valorTotal: formatearDineroDouble(total),
+      textoConfirmar: 'Confirmar venta',
+    );
+    if (confirmado != true) return;
+
+    setState(() => _guardando = true);
 
     try {
       await ref.read(registrarVentaProvider).ejecutar(
@@ -136,6 +166,9 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
     } on CantidadExcedeDisponibleException catch (e) {
       setState(() => _error =
           'No hay suficientes cajas disponibles: pediste ${e.solicitado} pero solo quedan ${e.disponible}.');
+    } on LoteCerradoException {
+      setState(() => _error =
+          'No se puede registrar la venta: el lote ya fue cerrado.');
     } catch (e) {
       setState(() => _error = 'No se pudo registrar la venta. Intenta de nuevo.');
     } finally {
@@ -151,6 +184,12 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
     final clientesAsync = ref.watch(clientesActivosProvider);
     final ventasAsync = ref.watch(ventasPorLoteProvider(widget.loteId));
     final mermasAsync = ref.watch(mermasPorLoteProvider(widget.loteId));
+    // Necesario para que la disponibilidad refleje ajustes de cosecha
+    // posteriores al registro original (ver AjustarCosechaScreen). Sin
+    // esto, la disponibilidad se calculaba sobre lote.clasificaciones
+    // (la cantidad ORIGINAL) y nunca sobre la cantidad ya corregida.
+    final cosechaAjustadaAsync =
+        ref.watch(cosechaAjustadaProvider(widget.loteId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Registrar venta')),
@@ -183,23 +222,53 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
                 data: (ventas) => mermasAsync.when(
                   loading: () => const CargandoIndicador(),
                   error: (_, _) => const CargandoIndicador(),
-                  data: (mermas) {
-                    final disponibilidad =
-                        CalculadoraDisponibilidadLote().calcular(
-                      cosechado: lote.clasificaciones,
-                      ventas: ventas,
-                      mermas: mermas,
-                    );
-                    return _formulario(
-                      lote: lote,
-                      nombresPorId: {
+                  data: (mermas) => cosechaAjustadaAsync.when(
+                    loading: () => const CargandoIndicador(),
+                    error: (_, _) => const CargandoIndicador(),
+                    data: (cosechaAjustada) {
+                      // Disponible = cantidad REAL cosechada (con ajuste
+                      // aplicado si existe) menos lo ya vendido y lo
+                      // registrado como merma. Calculado manualmente
+                      // aquí (en vez de con CalculadoraDisponibilidadLote
+                      // sobre lote.clasificaciones) para que SÍ tome en
+                      // cuenta un ajuste de cosecha posterior.
+                      final disponibilidad = <String, int>{};
+                      for (final c in lote.clasificaciones) {
+                        final cantidadReal = cosechaAjustada[c.clasificacionId]
+                                ?.cantidadReal ??
+                            c.cantidadCajas.valor;
+
+                        final cajasVendidas = ventas
+                            .where((v) => !v.estaAnulada)
+                            .expand((v) => v.detalles)
+                            .where((d) => d.clasificacionId == c.clasificacionId)
+                            .fold<int>(0, (acc, d) => acc + d.cantidadCajas.valor);
+
+                        final cajasMerma = mermas
+                            .where((m) => m.clasificacionId == c.clasificacionId)
+                            .fold<int>(0, (acc, m) => acc + m.cantidadCajas.valor);
+
+                        disponibilidad[c.clasificacionId] =
+                            cantidadReal - cajasVendidas - cajasMerma;
+                      }
+
+                      _nombresPorId = {
                         for (final c in todasLasClasificaciones)
                           c.sync.id: c.nombre
-                      },
-                      clientes: clientes,
-                      disponibilidad: disponibilidad,
-                    );
-                  },
+                      };
+                      if (!_detallesInicializados) {
+                        for (final c in lote.clasificaciones) {
+                          _detalles.add(_DetalleVentaRow(
+                              clasificacionId: c.clasificacionId));
+                        }
+                        _detallesInicializados = true;
+                      }
+                      return _formulario(
+                        clientes: clientes,
+                        disponibilidad: disponibilidad,
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -210,16 +279,10 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
   }
 
   Widget _formulario({
-    required Lote lote,
-    required Map<String, String> nombresPorId,
     required List<Cliente> clientes,
-    required Map<String, DisponibilidadClasificacion> disponibilidad,
+    required Map<String, int> disponibilidad,
   }) {
-    // Solo se puede vender de las clasificaciones que efectivamente se
-    // cosecharon en ESTE lote — no de todo el catálogo del sector.
-    final clasificacionesDelLote = lote.clasificaciones;
-
-    if (clasificacionesDelLote.isEmpty) {
+    if (_detalles.isEmpty) {
       return const EstadoVacio(
         icono: CupertinoIcons.exclamationmark_triangle,
         titulo: 'Este lote no tiene clasificaciones',
@@ -293,33 +356,22 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Clasificaciones vendidas',
-                  style: Theme.of(context).textTheme.labelLarge),
-              TextButton.icon(
-                onPressed: () => setState(() => _detalles.add(_DetalleVentaRow())),
-                icon: const Icon(CupertinoIcons.add, size: 16),
-                label: const Text('Agregar'),
-              ),
-            ],
+          Text('Clasificaciones del lote',
+              style: Theme.of(context).textTheme.labelLarge),
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.sm),
+            child: Text(
+              'Llena cantidad y precio solo de lo que se vendió. Deja en blanco lo que no se vendió.',
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: AppColors.textoSecundario),
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          for (var i = 0; i < _detalles.length; i++)
+          for (final fila in _detalles)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _FilaVenta(
-                fila: _detalles[i],
-                otrasFilas: _detalles.where((f) => f != _detalles[i]).toList(),
-                clasificacionesDelLote: clasificacionesDelLote,
-                nombresPorId: nombresPorId,
-                disponibilidad: disponibilidad,
-                onEliminar: _detalles.length > 1
-                    ? () => setState(() => _detalles.removeAt(i))
-                    : null,
-                onCambio: () => setState(() {}),
-              ),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: _tarjetaVenta(fila, disponibilidad),
             ),
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -344,115 +396,49 @@ class _RegistrarVentaScreenState extends ConsumerState<RegistrarVentaScreen> {
       ),
     );
   }
-}
 
-class _FilaVenta extends StatelessWidget {
-  final _DetalleVentaRow fila;
-  final List<_DetalleVentaRow> otrasFilas;
-  final List<LoteClasificacion> clasificacionesDelLote;
-  final Map<String, String> nombresPorId;
-  final Map<String, DisponibilidadClasificacion> disponibilidad;
-  final VoidCallback? onEliminar;
-  final VoidCallback onCambio;
+  Widget _tarjetaVenta(
+    _DetalleVentaRow fila,
+    Map<String, int> disponibilidad,
+  ) {
+    final disponible = disponibilidad[fila.clasificacionId] ?? 0;
+    final cantidadIngresada = int.tryParse(fila.controladorCantidad.text) ?? 0;
+    final excede = cantidadIngresada > disponible;
+    final sinStock = disponible <= 0;
 
-  const _FilaVenta({
-    required this.fila,
-    required this.otrasFilas,
-    required this.clasificacionesDelLote,
-    required this.nombresPorId,
-    required this.disponibilidad,
-    required this.onEliminar,
-    required this.onCambio,
-  });
-
-  /// Disponible real DESPUÉS de descontar lo que ya se puso en otras filas
-  /// de la misma clasificación dentro de esta misma venta — sin esto, el
-  /// hint en pantalla no reflejaría que dos filas de "Segunda" compiten por
-  /// las mismas cajas (el bug real vive en el dominio y ya está corregido
-  /// ahí; esto es solo para que la UI avise ANTES de intentar guardar).
-  int _disponibleAjustado(String clasificacionId) {
-    final original = disponibilidad[clasificacionId]?.disponibles ?? 0;
-    final usadoEnOtrasFilas = otrasFilas
-        .where((f) => f.clasificacionId == clasificacionId)
-        .fold(0, (acc, f) => acc + (int.tryParse(f.controladorCantidad.text) ?? 0));
-    return original - usadoEnOtrasFilas;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final disponibleSeleccion = fila.clasificacionId != null
-        ? _disponibleAjustado(fila.clasificacionId!)
-        : null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: fila.clasificacionId,
-                hint: const Text('Clasificación'),
-                isExpanded: true,
-                items: clasificacionesDelLote.map((c) {
-                  final disponible = _disponibleAjustado(c.clasificacionId);
-                  final nombre = nombresPorId[c.clasificacionId] ?? 'Clasificación';
-                  return DropdownMenuItem(
-                    value: c.clasificacionId,
-                    child: Text('$nombre — $disponible disp.'),
-                  );
-                }).toList(),
-                onChanged: (valor) {
-                  fila.clasificacionId = valor;
-                  onCambio();
-                },
-              ),
+    return StatefulBuilder(
+      builder: (context, setLocal) => TarjetaClasificacionInput(
+        nombre: _nombresPorId[fila.clasificacionId] ?? 'Clasificación',
+        etiqueta: excede ? 'excede disp.' : '$disponible disp.',
+        colorEtiqueta: excede ? AppColors.error : null,
+        deshabilitada: sinStock,
+        mensajeDeshabilitada: 'Sin stock disponible',
+        campos: [
+          TextFormField(
+            controller: fila.controladorCantidad,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
+            decoration: const InputDecoration(
+              hintText: 'Cajas',
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             ),
-            if (onEliminar != null)
-              IconButton(
-                icon:
-                    const Icon(CupertinoIcons.minus_circle, color: AppColors.error),
-                onPressed: onEliminar,
-              ),
-          ],
-        ),
-        if (disponibleSeleccion != null) ...[
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: AppSpacing.xs),
-            child: Text(
-              'Quedan $disponibleSeleccion cajas disponibles de esta clasificación',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: disponibleSeleccion > 0
-                        ? AppColors.textoSecundario
-                        : AppColors.error,
-                  ),
+            onChanged: (_) => setLocal(() {}),
+          ),
+          TextFormField(
+            controller: fila.controladorPrecio,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
+            decoration: const InputDecoration(
+              hintText: r'$/caja',
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             ),
           ),
         ],
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: fila.controladorCantidad,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(hintText: 'Cajas'),
-                onChanged: (_) => onCambio(),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: TextFormField(
-                controller: fila.controladorPrecio,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(hintText: 'Precio/caja'),
-              ),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 }

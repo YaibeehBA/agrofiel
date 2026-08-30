@@ -3,7 +3,9 @@ import 'package:agrofield_app/domain/entities/lote.dart';
 import 'package:agrofield_app/domain/entities/venta.dart';
 import 'package:agrofield_app/domain/entities/merma.dart';
 import 'package:agrofield_app/domain/entities/catalogos.dart';
+import 'package:agrofield_app/domain/entities/ajuste_cosecha.dart';
 import 'package:agrofield_app/domain/services/calculadora_rentabilidad_lote.dart';
+import 'package:agrofield_app/domain/services/calculadora_cosecha_ajustada.dart';
 import '../../core/di/providers.dart';
 
 final loteDetalleProvider =
@@ -44,4 +46,29 @@ final clasificacionesActivasProvider = FutureProvider.family
 
 final clientesActivosProvider = FutureProvider.autoDispose<List<Cliente>>((ref) {
   return ref.watch(consultarClientesActivosProvider).ejecutar();
+});
+
+// ============================================================
+// Ajuste de cosecha
+// ============================================================
+
+final ajustesCosechaPorLoteProvider = FutureProvider.family
+    .autoDispose<List<AjusteCosecha>, String>((ref, loteId) {
+  return ref.watch(consultarAjustesCosechaProvider).ejecutar(loteId);
+});
+
+/// Cantidad real por clasificación (original + ajustes) de un lote — listo
+/// para mostrar tanto en el detalle del lote como en la pantalla de
+/// ajuste, sin que cada pantalla tenga que volver a sumar los ajustes por
+/// su cuenta.
+final cosechaAjustadaProvider = FutureProvider.family
+    .autoDispose<Map<String, CantidadCosechaAjustada>, String>(
+        (ref, loteId) async {
+  final lote = await ref.watch(loteDetalleProvider(loteId).future);
+  final ajustes = await ref.watch(ajustesCosechaPorLoteProvider(loteId).future);
+  if (lote == null) return {};
+  return CalculadoraCosechaAjustada().calcular(
+    original: lote.clasificaciones,
+    ajustes: ajustes,
+  );
 });

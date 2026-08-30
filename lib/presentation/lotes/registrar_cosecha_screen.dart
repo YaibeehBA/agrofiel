@@ -6,6 +6,8 @@ import 'package:agrofield_app/application/lotes/registrar_cosecha.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/di/providers.dart';
 import '../../shared/widgets/estados.dart';
+import 'widgets/tarjeta_clasificacion_input.dart';
+import 'widgets/modal_resumen_registro.dart';
 import '../sectores/sectores_providers.dart';
 import 'lotes_providers.dart';
 
@@ -19,8 +21,9 @@ class RegistrarCosechaScreen extends ConsumerStatefulWidget {
 }
 
 class _DetalleFormRow {
-  String? clasificacionId;
+  final String clasificacionId;
   final controladorCantidad = TextEditingController();
+  _DetalleFormRow({required this.clasificacionId});
 }
 
 class _RegistrarCosechaScreenState
@@ -28,7 +31,9 @@ class _RegistrarCosechaScreenState
   final _formKey = GlobalKey<FormState>();
   String? _cultivoId;
   DateTime _fecha = DateTime.now();
-  final List<_DetalleFormRow> _detalles = [_DetalleFormRow()];
+  final List<_DetalleFormRow> _detalles = [];
+  bool _detallesInicializados = false;
+  final Map<String, String> _nombresPorId = {};
   bool _guardando = false;
   String? _error;
 
@@ -59,6 +64,24 @@ class _RegistrarCosechaScreenState
     if (elegida != null) setState(() => _fecha = elegida);
   }
 
+  void _agregarFilaPara(Clasificacion c) {
+    setState(() {
+      _detalles.add(_DetalleFormRow(clasificacionId: c.sync.id));
+      _nombresPorId[c.sync.id] = c.nombre;
+    });
+  }
+
+  Future<void> _crearClasificacionNueva() async {
+    final nombre = await _pedirTexto(context, 'Nombre de la clasificación');
+    if (nombre == null || nombre.trim().isEmpty) return;
+    final creada = await ref
+        .read(crearClasificacionPersonalizadaProvider)
+        .ejecutar(nombre: nombre.trim(), sectorId: widget.sectorId);
+    ref.invalidate(clasificacionesActivasProvider(widget.sectorId));
+    if (!mounted) return;
+    _agregarFilaPara(creada);
+  }
+
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
     if (_cultivoId == null) {
@@ -68,43 +91,60 @@ class _RegistrarCosechaScreenState
 
     final detalles = <DetalleCosecha>[];
     for (final d in _detalles) {
-      final tieneAlgo = d.clasificacionId != null ||
-          d.controladorCantidad.text.trim().isNotEmpty;
-      if (!tieneAlgo) continue; // fila totalmente vacía, se ignora sin problema
-
-      if (d.clasificacionId == null) {
-        setState(() => _error =
-            'Falta seleccionar la clasificación en una de las filas.');
-        return;
-      }
       final cantidadTexto = d.controladorCantidad.text.trim();
-      if (cantidadTexto.isEmpty) {
-        setState(() =>
-            _error = 'Falta la cantidad de cajas en una de las filas.');
-        return;
-      }
+      if (cantidadTexto.isEmpty) continue;
+
       final cantidad = int.tryParse(cantidadTexto);
       if (cantidad == null || cantidad <= 0) {
-        setState(() =>
-            _error = 'La cantidad de cajas debe ser un número mayor a 0.');
+        setState(() => _error =
+            'La cantidad de "${_nombresPorId[d.clasificacionId] ?? 'esa clasificación'}" debe ser mayor a 0.');
         return;
       }
       detalles.add(DetalleCosecha(
-        clasificacionId: d.clasificacionId!,
+        clasificacionId: d.clasificacionId,
         cantidadCajas: cantidad,
       ));
     }
 
     if (detalles.isEmpty) {
-      setState(() => _error =
-          'Agrega al menos una clasificación con cantidad de cajas');
+      setState(() =>
+          _error = 'Ingresa la cantidad de al menos una clasificación');
       return;
     }
 
-    setState(() {
-      _guardando = true;
-      _error = null;
-    });
+    setState(() => _error = null);
+
+    final totalCajas = detalles.fold(0, (acc, d) => acc + d.cantidadCajas);
+
+    final confirmado = await ModalResumenRegistro.mostrar(
+      context,
+      titulo: 'Confirmar cosecha',
+      nota: 'Revisa que cada cantidad esté correcta antes de registrar.',
+      columnas: const [
+        ColumnaResumen('Clasificación', flex: 6),
+        ColumnaResumen('Cajas', flex: 4, alineacion: TextAlign.right),
+      ],
+      filas: [
+        for (final d in detalles)
+          [
+            Text(_nombresPorId[d.clasificacionId] ?? 'Clasificación',
+                style: Theme.of(context).textTheme.bodyMedium,
+                overflow: TextOverflow.ellipsis),
+            Text('${d.cantidadCajas}',
+                textAlign: TextAlign.right,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+          ],
+      ],
+      etiquetaTotal: 'Total cosechado',
+      valorTotal: '$totalCajas cajas',
+      textoConfirmar: 'Confirmar cosecha',
+    );
+    if (confirmado != true) return;
+
+    setState(() => _guardando = true);
 
     try {
       await ref.read(registrarCosechaProvider).ejecutar(
@@ -128,7 +168,8 @@ class _RegistrarCosechaScreenState
   @override
   Widget build(BuildContext context) {
     final cultivosAsync = ref.watch(cultivosActivosProvider);
-    final clasificacionesAsync = ref.watch(clasificacionesActivasProvider(widget.sectorId));
+    final clasificacionesAsync =
+        ref.watch(clasificacionesActivasProvider(widget.sectorId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Registrar cosecha')),
@@ -142,18 +183,25 @@ class _RegistrarCosechaScreenState
           loading: () => const CargandoIndicador(),
           error: (_, _) => EstadoError(
             descripcion: 'No se pudieron cargar las clasificaciones.',
-            onReintentar: () => ref.invalidate(clasificacionesActivasProvider(widget.sectorId)),
+            onReintentar: () =>
+                ref.invalidate(clasificacionesActivasProvider(widget.sectorId)),
           ),
-          data: (clasificaciones) => _formulario(cultivos, clasificaciones),
+          data: (clasificaciones) {
+            if (!_detallesInicializados) {
+              for (final c in clasificaciones) {
+                _detalles.add(_DetalleFormRow(clasificacionId: c.sync.id));
+                _nombresPorId[c.sync.id] = c.nombre;
+              }
+              _detallesInicializados = true;
+            }
+            return _formulario(cultivos);
+          },
         ),
       ),
     );
   }
 
-  Widget _formulario(
-    List<Cultivo> cultivos,
-    List<Clasificacion> clasificaciones,
-  ) {
+  Widget _formulario(List<Cultivo> cultivos) {
     return Form(
       key: _formKey,
       child: ListView(
@@ -195,10 +243,6 @@ class _RegistrarCosechaScreenState
                   final creado = await ref
                       .read(crearCultivoProvider)
                       .ejecutar(nombre: nombre.trim());
-                  // Espera a que la lista se recargue con el nuevo cultivo
-                  // ANTES de seleccionarlo — si se selecciona antes, el
-                  // dropdown queda con un valor que todavía no está en sus
-                  // opciones y Flutter lanza un assertion error.
                   ref.invalidate(cultivosActivosProvider);
                   await ref.read(cultivosActivosProvider.future);
                   if (!mounted) return;
@@ -235,44 +279,57 @@ class _RegistrarCosechaScreenState
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Clasificaciones cosechadas',
-                  style: Theme.of(context).textTheme.labelLarge),
-              TextButton.icon(
-                onPressed: () => setState(() => _detalles.add(_DetalleFormRow())),
-                icon: const Icon(CupertinoIcons.add, size: 16),
-                label: const Text('Agregar'),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (var i = 0; i < _detalles.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _FilaDetalle(
-                fila: _detalles[i],
-                clasificaciones: clasificaciones,
-                onEliminar: _detalles.length > 1
-                    ? () => setState(() => _detalles.removeAt(i))
-                    : null,
-                onCambio: () => setState(() {}),
-                onCrearClasificacion: () async {
-                  final nombre =
-                      await _pedirTexto(context, 'Nombre de la clasificación');
-                  if (nombre == null || nombre.trim().isEmpty) return;
-                  final creada = await ref
-                      .read(crearClasificacionPersonalizadaProvider)
-                      .ejecutar(nombre: nombre.trim(), sectorId: widget.sectorId);
-                  ref.invalidate(clasificacionesActivasProvider(widget.sectorId));
-                  await ref.read(
-                      clasificacionesActivasProvider(widget.sectorId).future);
-                  if (!mounted) return;
-                  setState(() => _detalles[i].clasificacionId = creada.sync.id);
-                },
-              ),
+          Text('Clasificaciones cosechadas',
+              style: Theme.of(context).textTheme.labelLarge),
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.sm),
+            child: Text(
+              'Ingresa la cantidad solo de lo que se cosechó. Deja en blanco lo que no aplica.',
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: AppColors.textoSecundario),
             ),
+          ),
+          if (_detalles.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Text(
+                'Este sector todavía no tiene clasificaciones. Crea una abajo.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: AppColors.textoSecundario),
+              ),
+            )
+          else
+            for (final fila in _detalles)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: TarjetaClasificacionInput(
+                  nombre: _nombresPorId[fila.clasificacionId] ?? 'Clasificación',
+                  campos: [
+                    TextFormField(
+                      controller: fila.controladorCantidad,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      decoration: const InputDecoration(
+                        hintText: 'Cajas',
+                        isDense: true,
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton.icon(
+            onPressed: _crearClasificacionNueva,
+            icon: const Icon(CupertinoIcons.add_circled, size: 16),
+            label: const Text('Nueva clasificación personalizada'),
+          ),
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(_error!, style: const TextStyle(color: AppColors.error)),
@@ -294,66 +351,6 @@ class _RegistrarCosechaScreenState
           ),
         ],
       ),
-    );
-  }
-}
-
-class _FilaDetalle extends StatelessWidget {
-  final _DetalleFormRow fila;
-  final List<Clasificacion> clasificaciones;
-  final VoidCallback? onEliminar;
-  final VoidCallback onCambio;
-  final Future<void> Function() onCrearClasificacion;
-
-  const _FilaDetalle({
-    required this.fila,
-    required this.clasificaciones,
-    required this.onEliminar,
-    required this.onCambio,
-    required this.onCrearClasificacion,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 3,
-          child: DropdownButtonFormField<String>(
-            initialValue: fila.clasificacionId,
-            hint: const Text('Clasificación'),
-            isExpanded: true,
-            items: clasificaciones
-                .map((c) =>
-                    DropdownMenuItem(value: c.sync.id, child: Text(c.nombre)))
-                .toList(),
-            onChanged: (valor) {
-              fila.clasificacionId = valor;
-              onCambio();
-            },
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          flex: 2,
-          child: TextFormField(
-            controller: fila.controladorCantidad,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(hintText: 'Cajas'),
-          ),
-        ),
-        IconButton(
-          icon: const Icon(CupertinoIcons.add_circled, color: AppColors.primario),
-          tooltip: 'Nueva clasificación',
-          onPressed: onCrearClasificacion,
-        ),
-        if (onEliminar != null)
-          IconButton(
-            icon: const Icon(CupertinoIcons.minus_circle, color: AppColors.error),
-            onPressed: onEliminar,
-          ),
-      ],
     );
   }
 }

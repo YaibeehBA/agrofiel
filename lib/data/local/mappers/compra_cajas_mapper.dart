@@ -56,7 +56,7 @@ Map<String, dynamic> compraCajasToJson(CompraCajas c) => {
       ..._syncToJson(c.sync),
       'cantidad_cajas': c.cantidadCajas,
       'tipo_caja': c.tipoCaja.valorDb,
-      'monto_total_centavos': c.montoTotal.centavos,
+      'monto_total': c.montoTotal.centavos / 100,
       'fecha': c.fecha.toIso8601String(),
     };
 
@@ -66,7 +66,7 @@ ComprasCajasCompanion compraCajasDesdeRemoto(Map<String, dynamic> j) =>
       tenantId: j['tenant_id'] as String,
       cantidadCajas: j['cantidad_cajas'] as int,
       tipoCaja: j['tipo_caja'] as String,
-      montoTotalCentavos: j['monto_total_centavos'] as int,
+      montoTotalCentavos: ((j['monto_total'] as num) * 100).round(),
       fecha: DateTime.parse(j['fecha'] as String),
       creadoEn: Value(DateTime.parse(j['creado_en'] as String)),
       actualizadoEn: Value(DateTime.parse(j['actualizado_en'] as String)),
@@ -115,7 +115,7 @@ AbonosCompraCajasCompanion abonoCompraCajasACompanion(AbonoCompraCajas a) =>
 Map<String, dynamic> abonoCompraCajasToJson(AbonoCompraCajas a) => {
       ..._syncToJson(a.sync),
       'compra_cajas_id': a.compraCajasId,
-      'monto_centavos': a.monto.centavos,
+      'monto': a.monto.centavos / 100,
       'fecha': a.fecha.toIso8601String(),
       'nota': a.nota,
     };
@@ -125,7 +125,7 @@ AbonosCompraCajasCompanion abonoCompraCajasDesdeRemoto(Map<String, dynamic> j) =
       id: j['id'] as String,
       tenantId: j['tenant_id'] as String,
       compraCajasId: j['compra_cajas_id'] as String,
-      montoCentavos: j['monto_centavos'] as int,
+      montoCentavos: ((j['monto'] as num) * 100).round(),
       fecha: DateTime.parse(j['fecha'] as String),
       nota: Value(j['nota'] as String?),
       creadoEn: Value(DateTime.parse(j['creado_en'] as String)),

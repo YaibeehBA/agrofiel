@@ -12,6 +12,12 @@ final sectoresActivosProvider = FutureProvider.autoDispose((ref) {
   return ref.watch(consultarSectoresActivosProvider).ejecutar();
 });
 
+/// Invernaderos eliminados — usado por `ConfiguracionScreen` para la
+/// sección de reactivación.
+final sectoresEliminadosProvider = FutureProvider.autoDispose((ref) {
+  return ref.watch(consultarSectoresEliminadosProvider).ejecutar();
+});
+
 /// `.family` por sectorId — cada tarjeta de invernadero pide su propio
 /// resumen de forma independiente, así una tarjeta lenta no bloquea el
 /// resto de la lista.

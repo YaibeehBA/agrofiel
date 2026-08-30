@@ -5,6 +5,7 @@ import '../entities/movimiento_caja.dart';
 import '../entities/gasto.dart';
 import '../entities/pago_mano_obra.dart';
 import '../entities/compra_cajas.dart';
+import '../entities/ajuste_cosecha.dart';
 
 /// Todas las interfaces reciben/devuelven entidades de dominio — nunca tipos
 /// de Drift ni DTOs de Supabase. La capa data  es responsable de la
@@ -82,4 +83,14 @@ abstract interface class CompraCajasRepository {
 abstract interface class AbonoCompraCajasRepository {
   Future<void> registrarAbono(AbonoCompraCajas abono);
   Future<List<AbonoCompraCajas>> obtenerPorCompra(String compraCajasId);
+}
+
+/// Ajustes a la cosecha ya registrada — ledger inmutable (solo INSERT),
+/// mismo principio que AbonoCompraCajasRepository. La cantidad real
+/// cosechada de una clasificación se deriva sumando el original
+/// (LoteClasificacion) más todos sus ajustes — nunca se edita el
+/// original. Ver CalculadoraCosechaAjustada.
+abstract interface class AjusteCosechaRepository {
+  Future<void> registrarAjuste(AjusteCosecha ajuste);
+  Future<List<AjusteCosecha>> obtenerPorLote(String loteId);
 }

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:agrofield_app/domain/entities/lote.dart';
-import 'package:agrofield_app/domain/services/calculadora_disponibilidad_lote.dart';
+import 'package:agrofield_app/domain/services/calculadora_disponibilidad_lote.dart' show CantidadExcedeDisponibleException;
+import 'package:agrofield_app/application/lotes/ajustar_cosecha.dart' show LoteCerradoException;
 import '../../core/theme/app_theme.dart';
 import '../../core/di/providers.dart';
 import '../../shared/widgets/estados.dart';
@@ -88,6 +89,9 @@ class _RegistrarMermaScreenState extends ConsumerState<RegistrarMermaScreen> {
     } on CantidadExcedeDisponibleException catch (e) {
       setState(() => _error =
           'Pediste ${e.solicitado} cajas pero solo quedan ${e.disponible} disponibles de esa clasificación.');
+    } on LoteCerradoException {
+      setState(() => _error =
+          'No se puede registrar la merma: el lote ya fue cerrado.');
     } catch (e) {
       setState(() => _error = 'No se pudo registrar la merma. Intenta de nuevo.');
     } finally {
@@ -102,6 +106,12 @@ class _RegistrarMermaScreenState extends ConsumerState<RegistrarMermaScreen> {
         ref.watch(clasificacionesActivasProvider(widget.sectorId));
     final ventasAsync = ref.watch(ventasPorLoteProvider(widget.loteId));
     final mermasAsync = ref.watch(mermasPorLoteProvider(widget.loteId));
+    // Necesario para que la disponibilidad refleje ajustes de cosecha
+    // posteriores al registro original (ver AjustarCosechaScreen). Sin
+    // esto, la disponibilidad se calculaba sobre lote.clasificaciones
+    // (la cantidad ORIGINAL) y nunca sobre la cantidad ya corregida.
+    final cosechaAjustadaAsync =
+        ref.watch(cosechaAjustadaProvider(widget.loteId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Registrar merma')),
@@ -128,21 +138,47 @@ class _RegistrarMermaScreenState extends ConsumerState<RegistrarMermaScreen> {
               data: (ventas) => mermasAsync.when(
                 loading: () => const CargandoIndicador(),
                 error: (_, _) => const CargandoIndicador(),
-                data: (mermas) {
-                  final nombresPorId = {
-                    for (final c in todas) c.sync.id: c.nombre
-                  };
-                  final disponibilidad = CalculadoraDisponibilidadLote().calcular(
-                    cosechado: lote.clasificaciones,
-                    ventas: ventas,
-                    mermas: mermas,
-                  );
-                  return _formulario(
-                    clasificacionesDelLote: lote.clasificaciones,
-                    nombresPorId: nombresPorId,
-                    disponibilidad: disponibilidad,
-                  );
-                },
+                data: (mermas) => cosechaAjustadaAsync.when(
+                  loading: () => const CargandoIndicador(),
+                  error: (_, _) => const CargandoIndicador(),
+                  data: (cosechaAjustada) {
+                    final nombresPorId = {
+                      for (final c in todas) c.sync.id: c.nombre
+                    };
+
+                    // Disponible = cantidad REAL cosechada (con ajuste
+                    // aplicado si existe) menos lo ya vendido y lo
+                    // registrado como merma. Calculado manualmente aquí
+                    // (en vez de con CalculadoraDisponibilidadLote sobre
+                    // lote.clasificaciones) para que SÍ tome en cuenta un
+                    // ajuste de cosecha posterior.
+                    final disponibilidad = <String, int>{};
+                    for (final c in lote.clasificaciones) {
+                      final cantidadReal = cosechaAjustada[c.clasificacionId]
+                              ?.cantidadReal ??
+                          c.cantidadCajas.valor;
+
+                      final cajasVendidas = ventas
+                          .where((v) => !v.estaAnulada)
+                          .expand((v) => v.detalles)
+                          .where((d) => d.clasificacionId == c.clasificacionId)
+                          .fold<int>(0, (acc, d) => acc + d.cantidadCajas.valor);
+
+                      final cajasMerma = mermas
+                          .where((m) => m.clasificacionId == c.clasificacionId)
+                          .fold<int>(0, (acc, m) => acc + m.cantidadCajas.valor);
+
+                      disponibilidad[c.clasificacionId] =
+                          cantidadReal - cajasVendidas - cajasMerma;
+                    }
+
+                    return _formulario(
+                      clasificacionesDelLote: lote.clasificaciones,
+                      nombresPorId: nombresPorId,
+                      disponibilidad: disponibilidad,
+                    );
+                  },
+                ),
               ),
             ),
           );
@@ -154,7 +190,7 @@ class _RegistrarMermaScreenState extends ConsumerState<RegistrarMermaScreen> {
   Widget _formulario({
     required List<LoteClasificacion> clasificacionesDelLote,
     required Map<String, String> nombresPorId,
-    required Map<String, DisponibilidadClasificacion> disponibilidad,
+    required Map<String, int> disponibilidad,
   }) {
     if (clasificacionesDelLote.isEmpty) {
       return const EstadoVacio(
@@ -166,7 +202,7 @@ class _RegistrarMermaScreenState extends ConsumerState<RegistrarMermaScreen> {
     }
 
     final disponibleSeleccion =
-        _clasificacionId != null ? disponibilidad[_clasificacionId]?.disponibles ?? 0 : null;
+        _clasificacionId != null ? disponibilidad[_clasificacionId] ?? 0 : null;
 
     return Form(
       key: _formKey,
@@ -180,7 +216,7 @@ class _RegistrarMermaScreenState extends ConsumerState<RegistrarMermaScreen> {
             hint: const Text('Clasificación'),
             isExpanded: true,
             items: clasificacionesDelLote.map((c) {
-              final disponible = disponibilidad[c.clasificacionId]?.disponibles ?? 0;
+              final disponible = disponibilidad[c.clasificacionId] ?? 0;
               final nombre = nombresPorId[c.clasificacionId] ?? 'Clasificación';
               return DropdownMenuItem(
                 value: c.clasificacionId,

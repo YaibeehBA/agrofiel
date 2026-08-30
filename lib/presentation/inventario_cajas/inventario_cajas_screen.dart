@@ -305,7 +305,7 @@ class _FilaMovimiento extends StatelessWidget {
   final MovimientoCaja movimiento;
   const _FilaMovimiento({required this.movimiento});
 
-  (IconData, Color, String, bool) get _presentacion {
+ (IconData, Color, String, bool) get _presentacion {
     switch (movimiento.tipoMovimiento) {
       case TipoMovimientoCaja.entradaCompra:
         return (CupertinoIcons.plus_square, AppColors.primario, 'Compra de cajas', true);
@@ -321,6 +321,12 @@ class _FilaMovimiento extends StatelessWidget {
       case TipoMovimientoCaja.danada:
         return (CupertinoIcons.xmark_square, AppColors.error,
             'Caja dañada (descarte)', false);
+      case TipoMovimientoCaja.ajusteCosechaAumento:
+        return (CupertinoIcons.arrow_up_square, AppColors.advertencia,
+            'Ajuste de cosecha (+)', false);
+      case TipoMovimientoCaja.ajusteCosechaDisminucion:
+        return (CupertinoIcons.arrow_down_square, AppColors.primario,
+            'Ajuste de cosecha (−)', true);
     }
   }
 

@@ -54,10 +54,30 @@ class EliminarSector {
   Future<void> ejecutar(String id) => _repo.eliminar(id);
 }
 
+/// Inverso exacto de `EliminarSector` — usado desde la pantalla de
+/// Configuración, donde el usuario ve sus invernaderos eliminados y puede
+/// devolverlos a la lista activa.
+class ReactivarSector {
+  final SectorRepository _repo;
+  ReactivarSector(this._repo);
+
+  Future<void> ejecutar(String id) => _repo.reactivar(id);
+}
+
 class ConsultarSectoresActivos {
   final SectorRepository _repo;
   final SesionActual _sesion;
   ConsultarSectoresActivos(this._repo, this._sesion);
 
   Future<List<Sector>> ejecutar() => _repo.obtenerActivos(_sesion.tenantId);
+}
+
+/// Usado por la pantalla de Configuración para listar invernaderos
+/// eliminados con opción de reactivarlos.
+class ConsultarSectoresEliminados {
+  final SectorRepository _repo;
+  final SesionActual _sesion;
+  ConsultarSectoresEliminados(this._repo, this._sesion);
+
+  Future<List<Sector>> ejecutar() => _repo.obtenerEliminados(_sesion.tenantId);
 }

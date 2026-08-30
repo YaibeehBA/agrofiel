@@ -20,11 +20,22 @@ class CrearClasificacionPersonalizada {
   /// clasificación personalizada queda amarrada al invernadero donde se
   /// crea y no aparece en los demás — a diferencia de las estándar, que sí
   /// son compartidas.
+  ///
+  /// `orden` se calcula automáticamente como el siguiente disponible
+  /// (máximo existente + 1) entre las clasificaciones visibles para ese
+  /// sector (estándar + personalizadas de ese sector) — así una nueva
+  /// personalizada siempre aparece al final de la lista, nunca antes que
+  /// las estándar.
   Future<Clasificacion> ejecutar({
     required String nombre,
     required String sectorId,
-    int orden = 0,
   }) async {
+    final existentes =
+        await _repo.obtenerActivasParaSector(_sesion.tenantId, sectorId);
+    final ordenMaximo = existentes.isEmpty
+        ? 0
+        : existentes.map((c) => c.orden).reduce((a, b) => a > b ? a : b);
+
     final ahora = DateTime.now();
     final clasificacion = Clasificacion(
       sync: SyncMetadata(
@@ -37,7 +48,7 @@ class CrearClasificacionPersonalizada {
       nombre: nombre,
       tipo: TipoClasificacion.personalizada,
       sectorId: sectorId,
-      orden: orden,
+      orden: ordenMaximo + 1,
     );
     await _repo.crear(clasificacion);
     return clasificacion;

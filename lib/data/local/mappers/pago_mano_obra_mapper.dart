@@ -71,8 +71,8 @@ Map<String, dynamic> pagoManoObraToJson(PagoManoObra p) => {
       'lote_id': p.loteId,
       'modalidad': p.modalidad.valorDb,
       'cantidad': p.cantidad,
-      'valor_unitario_centavos': p.valorUnitario.centavos,
-      'monto_total_centavos': p.montoTotal.centavos,
+      'valor_unitario': p.valorUnitario.centavos / 100,
+      'monto_total': p.montoTotal.centavos / 100,
       'fecha': p.fecha.toIso8601String(),
     };
 
@@ -127,8 +127,9 @@ PagosManoObraCompanion pagoManoObraDesdeRemoto(Map<String, dynamic> j) =>
       loteId: Value(j['lote_id'] as String?),
       modalidad: j['modalidad'] as String,
       cantidad: (j['cantidad'] as num).toDouble(),
-      valorUnitarioCentavos: j['valor_unitario_centavos'] as int,
-      montoTotalCentavos: j['monto_total_centavos'] as int,
+      // Espejo de pagoManoObraToJson(): Postgres devuelve decimal.
+      valorUnitarioCentavos: ((j['valor_unitario'] as num) * 100).round(),
+      montoTotalCentavos: ((j['monto_total'] as num) * 100).round(),
       fecha: DateTime.parse(j['fecha'] as String),
       creadoEn: Value(DateTime.parse(j['creado_en'] as String)),
       actualizadoEn: Value(DateTime.parse(j['actualizado_en'] as String)),

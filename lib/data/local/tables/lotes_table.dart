@@ -26,3 +26,22 @@ class LoteClasificaciones extends Table with SyncColumns {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Ledger de correcciones a la cosecha ya registrada — solo INSERT, nunca
+/// UPDATE (ver domain/entities/ajuste_cosecha.dart). La cantidad real de
+/// una clasificación en un lote se deriva sumando
+/// LoteClasificaciones.cantidadCajas (el original, nunca se toca) más
+/// todos sus AjustesCosecha.
+@DataClassName('AjusteCosechaRow')
+class AjustesCosecha extends Table with SyncColumns {
+  TextColumn get loteId => text().references(Lotes, #id)();
+  TextColumn get clasificacionId =>
+      text().references(Clasificaciones, #id)();
+  /// Positivo o negativo, nunca cero (validado en el caso de uso).
+  IntColumn get diferenciaCajas => integer()();
+  TextColumn get motivo => text().nullable()();
+  DateTimeColumn get fecha => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

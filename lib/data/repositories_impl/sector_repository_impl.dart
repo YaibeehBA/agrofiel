@@ -71,6 +71,33 @@ class SectorRepositoryImpl implements SectorRepository {
     });
   }
 
+  /// Inverso exacto de `eliminar()` — mismo patrón, `eliminado: false`.
+  @override
+  Future<void> reactivar(String id) async {
+    await _db.transaction(() async {
+      final ahora = DateTime.now();
+      final companion = SectoresCompanion(
+        eliminado: const Value(false),
+        actualizadoEn: Value(ahora),
+        sincronizado: const Value(false),
+      );
+      await (_db.update(_db.sectores)..where((t) => t.id.equals(id)))
+          .write(companion);
+      await encolarOutbox(
+        _db,
+        tabla: 'sectores',
+        registroId: id,
+        operacion: 'update',
+        payload: {
+          'id': id,
+          'eliminado': false,
+          'actualizado_en': ahora.toIso8601String(),
+          'sincronizado': false,
+        },
+      );
+    });
+  }
+
   @override
   Future<List<Sector>> obtenerActivos(String tenantId) async {
     final filas = await (_db.select(_db.sectores)
@@ -78,6 +105,15 @@ class SectorRepositoryImpl implements SectorRepository {
               t.tenantId.equals(tenantId) &
               t.eliminado.equals(false) &
               t.activo.equals(true)))
+        .get();
+    return filas.map(sectorDesdeFila).toList();
+  }
+
+  @override
+  Future<List<Sector>> obtenerEliminados(String tenantId) async {
+    final filas = await (_db.select(_db.sectores)
+          ..where((t) =>
+              t.tenantId.equals(tenantId) & t.eliminado.equals(true)))
         .get();
     return filas.map(sectorDesdeFila).toList();
   }

@@ -59,7 +59,11 @@ Map<String, dynamic> gastoToJson(Gasto g) => {
       'sector_id': g.sectorId,
       'lote_id': g.loteId,
       'descripcion': g.descripcion,
-      'monto_centavos': g.monto.centavos,
+      // La columna real en Postgres es `monto NUMERIC(12,2)` — no
+      // `monto_centavos`. El VO Dinero sigue en centavos internamente y en
+      // Drift local (sin cambios); esta conversión solo ocurre hacia
+      // Supabase (mismo patrón que venta_detalles).
+      'monto': g.monto.centavos / 100,
       'fecha': g.fecha.toIso8601String(),
     };
 
@@ -109,7 +113,9 @@ GastosCompanion gastoDesdeRemoto(Map<String, dynamic> j) => GastosCompanion.inse
       sectorId: Value(j['sector_id'] as String?),
       loteId: Value(j['lote_id'] as String?),
       descripcion: Value(j['descripcion'] as String?),
-      montoCentavos: j['monto_centavos'] as int,
+      // Espejo de gastoToJson(): Postgres devuelve `monto` decimal,
+      // Drift local sigue guardando centavos entero.
+      montoCentavos: ((j['monto'] as num) * 100).round(),
       fecha: DateTime.parse(j['fecha'] as String),
       creadoEn: Value(DateTime.parse(j['creado_en'] as String)),
       actualizadoEn: Value(DateTime.parse(j['actualizado_en'] as String)),

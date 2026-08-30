@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:agrofield_app/domain/value_objects/enums.dart';
 import 'package:agrofield_app/domain/services/calculadora_rentabilidad_lote.dart';
 import 'package:agrofield_app/application/lotes/cerrar_lote.dart';
+import 'package:agrofield_app/application/lotes/ajustar_cosecha.dart'show LoteCerradoException;
 import '../../core/theme/app_theme.dart';
 import '../../core/di/providers.dart';
 import '../../shared/formatters.dart';
@@ -12,12 +13,12 @@ import '../../shared/widgets/estados.dart';
 import '../../shared/widgets/barra_acciones.dart';
 import '../sectores/sectores_providers.dart';
 import 'lotes_providers.dart';
+import 'ajustar_cosecha_screen.dart';
 import 'registrar_venta_screen.dart';
 import 'registrar_merma_screen.dart';
 import '../gastos/registrar_gasto_screen.dart';
 import '../gastos/gastos_mano_obra_providers.dart';
 import '../mano_obra/registrar_pago_mano_obra_screen.dart';
-import 'package:agrofield_app/domain/entities/lote.dart';
 import 'package:agrofield_app/domain/entities/venta.dart';
 import 'package:agrofield_app/domain/entities/merma.dart';
 import 'package:agrofield_app/domain/entities/gasto.dart';
@@ -66,6 +67,7 @@ class LoteDetailScreen extends ConsumerWidget {
           final rentabilidadAsync = ref.watch(rentabilidadLoteProvider(loteId));
           final clasificacionesAsync =
               ref.watch(clasificacionesActivasProvider(sectorId));
+          final cosechaAjustadaAsync = ref.watch(cosechaAjustadaProvider(loteId));
 
           return RefreshIndicator(
             color: AppColors.primario,
@@ -75,6 +77,7 @@ class LoteDetailScreen extends ConsumerWidget {
               ref.invalidate(ventasPorLoteProvider(loteId));
               ref.invalidate(mermasPorLoteProvider(loteId));
               ref.invalidate(rentabilidadLoteProvider(loteId));
+              ref.invalidate(cosechaAjustadaProvider(loteId));
               ref.invalidate(gastosPorLoteProvider(loteId));
               ref.invalidate(pagosPorLoteProvider(loteId));
             },
@@ -82,27 +85,35 @@ class LoteDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
                 BarraAcciones(acciones: [
-                  AccionBarra(
-                    icono: CupertinoIcons.tag,
-                    etiqueta: 'Registrar\nventa',
-                    onTap: () {
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => RegistrarVentaScreen(
-                            loteId: loteId, sectorId: sectorId),
-                      ));
-                    },
-                  ),
-                  AccionBarra(
-                    icono: CupertinoIcons.exclamationmark_triangle,
-                    etiqueta: 'Registrar\nmerma',
-                    color: AppColors.error,
-                    onTap: () {
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => RegistrarMermaScreen(
-                            loteId: loteId, sectorId: sectorId),
-                      ));
-                    },
-                  ),
+                  // Venta y merma alteran el historial que valida el
+                  // cierre del lote (cajasCosechadas = vendidas + merma) —
+                  // un lote cerrado no se toca (mismo criterio que
+                  // "Ajustar cosecha", ya oculto más abajo si está
+                  // cerrado). Gasto y mano de obra no participan de esa
+                  // invariante, así que quedan siempre disponibles.
+                  if (lote.estado == EstadoLote.abierto) ...[
+                    AccionBarra(
+                      icono: CupertinoIcons.tag,
+                      etiqueta: 'Registrar\nventa',
+                      onTap: () {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => RegistrarVentaScreen(
+                              loteId: loteId, sectorId: sectorId),
+                        ));
+                      },
+                    ),
+                    AccionBarra(
+                      icono: CupertinoIcons.exclamationmark_triangle,
+                      etiqueta: 'Registrar\nmerma',
+                      color: AppColors.error,
+                      onTap: () {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => RegistrarMermaScreen(
+                              loteId: loteId, sectorId: sectorId),
+                        ));
+                      },
+                    ),
+                  ],
                   AccionBarra(
                     icono: CupertinoIcons.money_dollar_circle,
                     etiqueta: 'Registrar\ngasto',
@@ -169,23 +180,86 @@ class LoteDetailScreen extends ConsumerWidget {
                 Text('Clasificaciones cosechadas',
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: AppSpacing.sm),
-                clasificacionesAsync.when(
-                  loading: () => const CargandoIndicador(),
-                  error: (_, _) => _ListaClasificaciones(
-                    clasificaciones: lote.clasificaciones,
-                    nombresPorId: const {},
+                if (lote.clasificaciones.isEmpty)
+                  Text(
+                    'Sin detalle de clasificaciones.',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: AppColors.textoSecundario),
+                  )
+                else
+                  clasificacionesAsync.when(
+                    loading: () => const CargandoIndicador(),
+                    error: (_, _) => const SizedBox.shrink(),
+                    data: (todas) {
+                      final nombresPorId = {
+                        for (final c in todas) c.sync.id: c.nombre
+                      };
+                      return cosechaAjustadaAsync.when(
+                        loading: () => const CargandoIndicador(),
+                        error: (_, _) => const SizedBox.shrink(),
+                        data: (cosechaAjustada) => Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: Column(
+                              children: lote.clasificaciones.map((c) {
+                                final ajustada =
+                                    cosechaAjustada[c.clasificacionId];
+                                final cantidadReal = ajustada?.cantidadReal ??
+                                    c.cantidadCajas.valor;
+                                return Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 4),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          nombresPorId[c.clasificacionId] ??
+                                              'Clasificación',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyLarge,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Text(
+                                        '$cantidadReal cajas',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyLarge
+                                            ?.copyWith(
+                                                fontWeight: FontWeight.w700),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  data: (todas) {
-                    final nombresPorId = {
-                      for (final c in todas) c.sync.id: c.nombre
-                    };
-                    return _ListaClasificaciones(
-                      clasificaciones: lote.clasificaciones,
-                      nombresPorId: nombresPorId,
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.xl),
+                if (lote.estado == EstadoLote.abierto &&
+                    lote.clasificaciones.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AjustarCosechaScreen(
+                              loteId: loteId, sectorId: sectorId),
+                        ),
+                      ),
+                      icon: const Icon(CupertinoIcons.pencil, size: 18),
+                      label: const Text('Ajustar cosecha'),
+                    ),
+                  ),
                 Text('Ventas registradas',
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: AppSpacing.sm),
@@ -195,10 +269,17 @@ class LoteDetailScreen extends ConsumerWidget {
                   data: (ventas) => clasificacionesAsync.when(
                     loading: () => const CargandoIndicador(),
                     error: (_, _) => _ListaVentas(
-                        ventas: ventas, nombresPorId: const {}),
+                        ventas: ventas,
+                        nombresPorId: const {},
+                        loteId: loteId,
+                        sectorId: sectorId,
+                        loteCerrado: lote.estado == EstadoLote.cerrado),
                     data: (todas) => _ListaVentas(
                       ventas: ventas,
                       nombresPorId: {for (final c in todas) c.sync.id: c.nombre},
+                      loteId: loteId,
+                      sectorId: sectorId,
+                      loteCerrado: lote.estado == EstadoLote.cerrado,
                     ),
                   ),
                 ),
@@ -229,7 +310,11 @@ class LoteDetailScreen extends ConsumerWidget {
                     return gastosAsync.when(
                       loading: () => const CargandoIndicador(),
                       error: (_, _) => const SizedBox.shrink(),
-                      data: (gastos) => _ListaGastos(gastos: gastos),
+                      data: (gastos) => _ListaGastos(
+                          gastos: gastos,
+                          loteId: loteId,
+                          sectorId: sectorId,
+                          loteCerrado: lote.estado == EstadoLote.cerrado),
                     );
                   },
                 ),
@@ -243,7 +328,11 @@ class LoteDetailScreen extends ConsumerWidget {
                     return pagosAsync.when(
                       loading: () => const CargandoIndicador(),
                       error: (_, _) => const SizedBox.shrink(),
-                      data: (pagos) => _ListaPagos(pagos: pagos),
+                      data: (pagos) => _ListaPagos(
+                          pagos: pagos,
+                          loteId: loteId,
+                          sectorId: sectorId,
+                          loteCerrado: lote.estado == EstadoLote.cerrado),
                     );
                   },
                 ),
@@ -256,10 +345,297 @@ class LoteDetailScreen extends ConsumerWidget {
   }
 }
 
+/// Muestra un diálogo de confirmación con un campo de motivo opcional.
+/// Devuelve el motivo (o cadena vacía si no se escribió nada) si el
+/// usuario confirma, o `null` si cancela — así se distingue "cancelado"
+/// de "confirmado sin motivo".
+Future<String?> _confirmarAnulacion(
+  BuildContext context, {
+  required String mensaje,
+}) async {
+  final controlador = TextEditingController();
+  final confirmado = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: const Text('¿Anular este registro?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(mensaje),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: controlador,
+            decoration: const InputDecoration(hintText: 'Motivo (opcional)'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('No, mantener'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          child: const Text('Sí, anular'),
+        ),
+      ],
+    ),
+  );
+  if (confirmado != true) return null;
+  final motivo = controlador.text.trim();
+  return motivo.isEmpty ? '' : motivo;
+}
+
+class _BotonAnularVenta extends ConsumerStatefulWidget {
+  final String ventaId;
+  final String loteId;
+  final String sectorId;
+  const _BotonAnularVenta({
+    required this.ventaId,
+    required this.loteId,
+    required this.sectorId,
+  });
+
+  @override
+  ConsumerState<_BotonAnularVenta> createState() => _BotonAnularVentaState();
+}
+
+class _BotonAnularVentaState extends ConsumerState<_BotonAnularVenta> {
+  bool _anulando = false;
+
+  Future<void> _anular() async {
+    final motivo = await _confirmarAnulacion(
+      context,
+      mensaje:
+          'La venta original no se borra, queda registrada como anulada.',
+    );
+    if (motivo == null) return;
+
+    setState(() => _anulando = true);
+    try {
+      await ref.read(anularVentaProvider).ejecutar(
+            loteId: widget.loteId,
+            ventaId: widget.ventaId,
+            motivo: motivo.isEmpty ? null : motivo,
+          );
+      ref.invalidate(ventasPorLoteProvider(widget.loteId));
+      ref.invalidate(rentabilidadLoteProvider(widget.loteId));
+      ref.invalidate(resumenSectorProvider(widget.sectorId));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Venta anulada')),
+        );
+      }
+    } on LoteCerradoException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('No se puede anular: el lote ya está cerrado')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo anular la venta')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _anulando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Anular venta',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(),
+      onPressed: _anulando ? null : _anular,
+      icon: _anulando
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(CupertinoIcons.xmark_circle,
+              size: 18, color: AppColors.textoSecundario),
+    );
+  }
+}
+
+class _BotonAnularGasto extends ConsumerStatefulWidget {
+  final String gastoId;
+  final String loteId;
+  final String sectorId;
+  const _BotonAnularGasto({
+    required this.gastoId,
+    required this.loteId,
+    required this.sectorId,
+  });
+
+  @override
+  ConsumerState<_BotonAnularGasto> createState() => _BotonAnularGastoState();
+}
+
+class _BotonAnularGastoState extends ConsumerState<_BotonAnularGasto> {
+  bool _anulando = false;
+
+  Future<void> _anular() async {
+    final motivo = await _confirmarAnulacion(
+      context,
+      mensaje:
+          'El gasto original no se borra, queda registrado como anulado.',
+    );
+    if (motivo == null) return;
+
+    setState(() => _anulando = true);
+    try {
+      await ref.read(anularGastoProvider).ejecutar(
+            loteId: widget.loteId,
+            gastoId: widget.gastoId,
+            motivo: motivo.isEmpty ? null : motivo,
+          );
+      ref.invalidate(gastosPorLoteProvider(widget.loteId));
+      ref.invalidate(rentabilidadLoteProvider(widget.loteId));
+      ref.invalidate(resumenSectorProvider(widget.sectorId));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gasto anulado')),
+        );
+      }
+    } on LoteCerradoException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('No se puede anular: el lote ya está cerrado')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo anular el gasto')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _anulando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Anular gasto',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(),
+      onPressed: _anulando ? null : _anular,
+      icon: _anulando
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(CupertinoIcons.xmark_circle,
+              size: 18, color: AppColors.textoSecundario),
+    );
+  }
+}
+
+class _BotonAnularPago extends ConsumerStatefulWidget {
+  final String pagoId;
+  final String loteId;
+  final String sectorId;
+  const _BotonAnularPago({
+    required this.pagoId,
+    required this.loteId,
+    required this.sectorId,
+  });
+
+  @override
+  ConsumerState<_BotonAnularPago> createState() => _BotonAnularPagoState();
+}
+
+class _BotonAnularPagoState extends ConsumerState<_BotonAnularPago> {
+  bool _anulando = false;
+
+  Future<void> _anular() async {
+    final motivo = await _confirmarAnulacion(
+      context,
+      mensaje:
+          'El pago original no se borra, queda registrado como anulado.',
+    );
+    if (motivo == null) return;
+
+    setState(() => _anulando = true);
+    try {
+      await ref.read(anularPagoManoObraProvider).ejecutar(
+            loteId: widget.loteId,
+            pagoId: widget.pagoId,
+            motivo: motivo.isEmpty ? null : motivo,
+          );
+      ref.invalidate(pagosPorLoteProvider(widget.loteId));
+      ref.invalidate(rentabilidadLoteProvider(widget.loteId));
+      ref.invalidate(resumenSectorProvider(widget.sectorId));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pago anulado')),
+        );
+      }
+    } on LoteCerradoException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('No se puede anular: el lote ya está cerrado')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo anular el pago')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _anulando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Anular pago',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(),
+      onPressed: _anulando ? null : _anular,
+      icon: _anulando
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(CupertinoIcons.xmark_circle,
+              size: 18, color: AppColors.textoSecundario),
+    );
+  }
+}
+
 class _ListaVentas extends StatelessWidget {
   final List<Venta> ventas;
   final Map<String, String> nombresPorId;
-  const _ListaVentas({required this.ventas, required this.nombresPorId});
+  final String loteId;
+  final String sectorId;
+  final bool loteCerrado;
+  const _ListaVentas({
+    required this.ventas,
+    required this.nombresPorId,
+    required this.loteId,
+    required this.sectorId,
+    required this.loteCerrado,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -289,12 +665,25 @@ class _ListaVentas extends StatelessWidget {
                           if (v.estaAnulada)
                             const _EtiquetaAnulada()
                           else
-                            Text(
-                              formatearDinero(v.totalVenta),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(color: AppColors.primario),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  formatearDinero(v.totalVenta),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(color: AppColors.primario),
+                                ),
+                                if (!loteCerrado) ...[
+                                  const SizedBox(width: AppSpacing.xs),
+                                  _BotonAnularVenta(
+                                    ventaId: v.sync.id,
+                                    loteId: loteId,
+                                    sectorId: sectorId,
+                                  ),
+                                ],
+                              ],
                             ),
                         ],
                       ),
@@ -544,57 +933,6 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _ListaClasificaciones extends StatelessWidget {
-  final List<LoteClasificacion> clasificaciones;
-  final Map<String, String> nombresPorId;
-
-  const _ListaClasificaciones({
-    required this.clasificaciones,
-    required this.nombresPorId,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (clasificaciones.isEmpty) {
-      return Text(
-        'Sin detalle de clasificaciones.',
-        style: Theme.of(context)
-            .textTheme
-            .bodyMedium
-            ?.copyWith(color: AppColors.textoSecundario),
-      );
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          children: clasificaciones
-              .map((c) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          nombresPorId[c.clasificacionId] ?? 'Clasificación',
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        Text(
-                          '${c.cantidadCajas.valor} cajas',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ))
-              .toList(),
-        ),
-      ),
-    );
-  }
-}
-
 class _ChipEstadoLote extends StatelessWidget {
   final EstadoLote estado;
   const _ChipEstadoLote({required this.estado});
@@ -687,7 +1025,15 @@ class _BotonCerrarLoteState extends ConsumerState<_BotonCerrarLote> {
 
 class _ListaGastos extends StatelessWidget {
   final List<Gasto> gastos;
-  const _ListaGastos({required this.gastos});
+  final String loteId;
+  final String sectorId;
+  final bool loteCerrado;
+  const _ListaGastos({
+    required this.gastos,
+    required this.loteId,
+    required this.sectorId,
+    required this.loteCerrado,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -727,8 +1073,21 @@ class _ListaGastos extends StatelessWidget {
                       if (g.estaAnulado)
                         const _EtiquetaAnulada()
                       else
-                        Text(formatearDinero(g.monto),
-                            style: Theme.of(context).textTheme.titleMedium),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(formatearDinero(g.monto),
+                                style: Theme.of(context).textTheme.titleMedium),
+                            if (!loteCerrado) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              _BotonAnularGasto(
+                                gastoId: g.sync.id,
+                                loteId: loteId,
+                                sectorId: sectorId,
+                              ),
+                            ],
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -740,7 +1099,15 @@ class _ListaGastos extends StatelessWidget {
 
 class _ListaPagos extends StatelessWidget {
   final List<PagoManoObra> pagos;
-  const _ListaPagos({required this.pagos});
+  final String loteId;
+  final String sectorId;
+  final bool loteCerrado;
+  const _ListaPagos({
+    required this.pagos,
+    required this.loteId,
+    required this.sectorId,
+    required this.loteCerrado,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -768,8 +1135,21 @@ class _ListaPagos extends StatelessWidget {
                       if (p.estaAnulado)
                         const _EtiquetaAnulada()
                       else
-                        Text(formatearDinero(p.montoTotal),
-                            style: Theme.of(context).textTheme.titleMedium),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(formatearDinero(p.montoTotal),
+                                style: Theme.of(context).textTheme.titleMedium),
+                            if (!loteCerrado) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              _BotonAnularPago(
+                                pagoId: p.sync.id,
+                                loteId: loteId,
+                                sectorId: sectorId,
+                              ),
+                            ],
+                          ],
+                        ),
                     ],
                   ),
                 ),

@@ -4,7 +4,7 @@ import '../../data/local/database.dart';
 /// Tras un envío remoto exitoso, la fila local correspondiente pasa a
 /// `sincronizado = true`. Requiere un switch explícito por tabla porque
 /// Drift no ofrece una forma genérica de actualizar una tabla arbitraria
-/// por nombre en tiempo de ejecución sin perder el tipado — 18 tablas
+/// por nombre en tiempo de ejecución sin perder el tipado — 19 tablas
 /// tienen columnas de sync, así que están todas aquí.
 Future<void> marcarFilaComoSincronizada(
   AppDatabase db,
@@ -54,6 +54,11 @@ Future<void> marcarFilaComoSincronizada(
       await (db.update(db.loteClasificaciones)
             ..where((t) => t.id.equals(registroId)))
           .write(LoteClasificacionesCompanion(sincronizado: companion.valor));
+      break;
+    case 'ajustes_cosecha':
+      await (db.update(db.ajustesCosecha)
+            ..where((t) => t.id.equals(registroId)))
+          .write(AjustesCosechaCompanion(sincronizado: companion.valor));
       break;
     case 'ventas':
       await (db.update(db.ventas)..where((t) => t.id.equals(registroId)))

@@ -26,20 +26,32 @@ class CalculadoraInventarioCajas {
         .where((m) => tipos.contains(m.tipoMovimiento))
         .fold(0, (acc, m) => acc + m.cantidad);
 
+    // Un ajuste de cosecha que AUMENTA cantidad se comporta como una
+    // salida adicional de cajas (mismo efecto que salidaCosecha: se
+    // cosecharon más cajas de las registradas originalmente, así que más
+    // cajas están ocupadas y menos disponibles). Un ajuste que DISMINUYE
+    // se comporta como un retorno (mismo efecto que retornoVenta/
+    // retornoMerma) — ver domain/entities/ajuste_cosecha.dart.
     final disponibles = suma({
           TipoMovimientoCaja.entradaCompra,
           TipoMovimientoCaja.retornoVenta,
           TipoMovimientoCaja.retornoMerma,
+          TipoMovimientoCaja.ajusteCosechaDisminucion,
         }) -
         suma({
           TipoMovimientoCaja.salidaCosecha,
           TipoMovimientoCaja.danada,
+          TipoMovimientoCaja.ajusteCosechaAumento,
         });
 
-    final ocupadas = suma({TipoMovimientoCaja.salidaCosecha}) -
+    final ocupadas = suma({
+          TipoMovimientoCaja.salidaCosecha,
+          TipoMovimientoCaja.ajusteCosechaAumento,
+        }) -
         suma({
           TipoMovimientoCaja.retornoVenta,
           TipoMovimientoCaja.retornoMerma,
+          TipoMovimientoCaja.ajusteCosechaDisminucion,
         });
 
     final danadas = suma({TipoMovimientoCaja.danada});

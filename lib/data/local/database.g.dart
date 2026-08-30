@@ -15571,6 +15571,787 @@ class AbonosCompraCajasCompanion extends UpdateCompanion<AbonoCompraCajasRow> {
   }
 }
 
+class $AjustesCosechaTable extends AjustesCosecha
+    with TableInfo<$AjustesCosechaTable, AjusteCosechaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AjustesCosechaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tenantIdMeta = const VerificationMeta(
+    'tenantId',
+  );
+  @override
+  late final GeneratedColumn<String> tenantId = GeneratedColumn<String>(
+    'tenant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _creadoEnMeta = const VerificationMeta(
+    'creadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> creadoEn = GeneratedColumn<DateTime>(
+    'creado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  static const VerificationMeta _eliminadoMeta = const VerificationMeta(
+    'eliminado',
+  );
+  @override
+  late final GeneratedColumn<bool> eliminado = GeneratedColumn<bool>(
+    'eliminado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("eliminado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _sincronizadoMeta = const VerificationMeta(
+    'sincronizado',
+  );
+  @override
+  late final GeneratedColumn<bool> sincronizado = GeneratedColumn<bool>(
+    'sincronizado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sincronizado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _dispositivoIdMeta = const VerificationMeta(
+    'dispositivoId',
+  );
+  @override
+  late final GeneratedColumn<String> dispositivoId = GeneratedColumn<String>(
+    'dispositivo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loteIdMeta = const VerificationMeta('loteId');
+  @override
+  late final GeneratedColumn<String> loteId = GeneratedColumn<String>(
+    'lote_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES lotes (id)',
+    ),
+  );
+  static const VerificationMeta _clasificacionIdMeta = const VerificationMeta(
+    'clasificacionId',
+  );
+  @override
+  late final GeneratedColumn<String> clasificacionId = GeneratedColumn<String>(
+    'clasificacion_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES clasificaciones (id)',
+    ),
+  );
+  static const VerificationMeta _diferenciaCajasMeta = const VerificationMeta(
+    'diferenciaCajas',
+  );
+  @override
+  late final GeneratedColumn<int> diferenciaCajas = GeneratedColumn<int>(
+    'diferencia_cajas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _motivoMeta = const VerificationMeta('motivo');
+  @override
+  late final GeneratedColumn<String> motivo = GeneratedColumn<String>(
+    'motivo',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fechaMeta = const VerificationMeta('fecha');
+  @override
+  late final GeneratedColumn<DateTime> fecha = GeneratedColumn<DateTime>(
+    'fecha',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    tenantId,
+    creadoEn,
+    actualizadoEn,
+    eliminado,
+    version,
+    sincronizado,
+    dispositivoId,
+    loteId,
+    clasificacionId,
+    diferenciaCajas,
+    motivo,
+    fecha,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ajustes_cosecha';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AjusteCosechaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('tenant_id')) {
+      context.handle(
+        _tenantIdMeta,
+        tenantId.isAcceptableOrUnknown(data['tenant_id']!, _tenantIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tenantIdMeta);
+    }
+    if (data.containsKey('creado_en')) {
+      context.handle(
+        _creadoEnMeta,
+        creadoEn.isAcceptableOrUnknown(data['creado_en']!, _creadoEnMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('eliminado')) {
+      context.handle(
+        _eliminadoMeta,
+        eliminado.isAcceptableOrUnknown(data['eliminado']!, _eliminadoMeta),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('sincronizado')) {
+      context.handle(
+        _sincronizadoMeta,
+        sincronizado.isAcceptableOrUnknown(
+          data['sincronizado']!,
+          _sincronizadoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dispositivo_id')) {
+      context.handle(
+        _dispositivoIdMeta,
+        dispositivoId.isAcceptableOrUnknown(
+          data['dispositivo_id']!,
+          _dispositivoIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lote_id')) {
+      context.handle(
+        _loteIdMeta,
+        loteId.isAcceptableOrUnknown(data['lote_id']!, _loteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_loteIdMeta);
+    }
+    if (data.containsKey('clasificacion_id')) {
+      context.handle(
+        _clasificacionIdMeta,
+        clasificacionId.isAcceptableOrUnknown(
+          data['clasificacion_id']!,
+          _clasificacionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_clasificacionIdMeta);
+    }
+    if (data.containsKey('diferencia_cajas')) {
+      context.handle(
+        _diferenciaCajasMeta,
+        diferenciaCajas.isAcceptableOrUnknown(
+          data['diferencia_cajas']!,
+          _diferenciaCajasMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_diferenciaCajasMeta);
+    }
+    if (data.containsKey('motivo')) {
+      context.handle(
+        _motivoMeta,
+        motivo.isAcceptableOrUnknown(data['motivo']!, _motivoMeta),
+      );
+    }
+    if (data.containsKey('fecha')) {
+      context.handle(
+        _fechaMeta,
+        fecha.isAcceptableOrUnknown(data['fecha']!, _fechaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fechaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AjusteCosechaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AjusteCosechaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      tenantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tenant_id'],
+      )!,
+      creadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}creado_en'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+      eliminado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}eliminado'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      sincronizado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sincronizado'],
+      )!,
+      dispositivoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispositivo_id'],
+      ),
+      loteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lote_id'],
+      )!,
+      clasificacionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clasificacion_id'],
+      )!,
+      diferenciaCajas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}diferencia_cajas'],
+      )!,
+      motivo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo'],
+      ),
+      fecha: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fecha'],
+      )!,
+    );
+  }
+
+  @override
+  $AjustesCosechaTable createAlias(String alias) {
+    return $AjustesCosechaTable(attachedDatabase, alias);
+  }
+}
+
+class AjusteCosechaRow extends DataClass
+    implements Insertable<AjusteCosechaRow> {
+  final String id;
+  final String tenantId;
+  final DateTime creadoEn;
+  final DateTime actualizadoEn;
+  final bool eliminado;
+  final int version;
+  final bool sincronizado;
+  final String? dispositivoId;
+  final String loteId;
+  final String clasificacionId;
+
+  /// Positivo o negativo, nunca cero (validado en el caso de uso).
+  final int diferenciaCajas;
+  final String? motivo;
+  final DateTime fecha;
+  const AjusteCosechaRow({
+    required this.id,
+    required this.tenantId,
+    required this.creadoEn,
+    required this.actualizadoEn,
+    required this.eliminado,
+    required this.version,
+    required this.sincronizado,
+    this.dispositivoId,
+    required this.loteId,
+    required this.clasificacionId,
+    required this.diferenciaCajas,
+    this.motivo,
+    required this.fecha,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['tenant_id'] = Variable<String>(tenantId);
+    map['creado_en'] = Variable<DateTime>(creadoEn);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    map['eliminado'] = Variable<bool>(eliminado);
+    map['version'] = Variable<int>(version);
+    map['sincronizado'] = Variable<bool>(sincronizado);
+    if (!nullToAbsent || dispositivoId != null) {
+      map['dispositivo_id'] = Variable<String>(dispositivoId);
+    }
+    map['lote_id'] = Variable<String>(loteId);
+    map['clasificacion_id'] = Variable<String>(clasificacionId);
+    map['diferencia_cajas'] = Variable<int>(diferenciaCajas);
+    if (!nullToAbsent || motivo != null) {
+      map['motivo'] = Variable<String>(motivo);
+    }
+    map['fecha'] = Variable<DateTime>(fecha);
+    return map;
+  }
+
+  AjustesCosechaCompanion toCompanion(bool nullToAbsent) {
+    return AjustesCosechaCompanion(
+      id: Value(id),
+      tenantId: Value(tenantId),
+      creadoEn: Value(creadoEn),
+      actualizadoEn: Value(actualizadoEn),
+      eliminado: Value(eliminado),
+      version: Value(version),
+      sincronizado: Value(sincronizado),
+      dispositivoId: dispositivoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispositivoId),
+      loteId: Value(loteId),
+      clasificacionId: Value(clasificacionId),
+      diferenciaCajas: Value(diferenciaCajas),
+      motivo: motivo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(motivo),
+      fecha: Value(fecha),
+    );
+  }
+
+  factory AjusteCosechaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AjusteCosechaRow(
+      id: serializer.fromJson<String>(json['id']),
+      tenantId: serializer.fromJson<String>(json['tenantId']),
+      creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+      eliminado: serializer.fromJson<bool>(json['eliminado']),
+      version: serializer.fromJson<int>(json['version']),
+      sincronizado: serializer.fromJson<bool>(json['sincronizado']),
+      dispositivoId: serializer.fromJson<String?>(json['dispositivoId']),
+      loteId: serializer.fromJson<String>(json['loteId']),
+      clasificacionId: serializer.fromJson<String>(json['clasificacionId']),
+      diferenciaCajas: serializer.fromJson<int>(json['diferenciaCajas']),
+      motivo: serializer.fromJson<String?>(json['motivo']),
+      fecha: serializer.fromJson<DateTime>(json['fecha']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'tenantId': serializer.toJson<String>(tenantId),
+      'creadoEn': serializer.toJson<DateTime>(creadoEn),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+      'eliminado': serializer.toJson<bool>(eliminado),
+      'version': serializer.toJson<int>(version),
+      'sincronizado': serializer.toJson<bool>(sincronizado),
+      'dispositivoId': serializer.toJson<String?>(dispositivoId),
+      'loteId': serializer.toJson<String>(loteId),
+      'clasificacionId': serializer.toJson<String>(clasificacionId),
+      'diferenciaCajas': serializer.toJson<int>(diferenciaCajas),
+      'motivo': serializer.toJson<String?>(motivo),
+      'fecha': serializer.toJson<DateTime>(fecha),
+    };
+  }
+
+  AjusteCosechaRow copyWith({
+    String? id,
+    String? tenantId,
+    DateTime? creadoEn,
+    DateTime? actualizadoEn,
+    bool? eliminado,
+    int? version,
+    bool? sincronizado,
+    Value<String?> dispositivoId = const Value.absent(),
+    String? loteId,
+    String? clasificacionId,
+    int? diferenciaCajas,
+    Value<String?> motivo = const Value.absent(),
+    DateTime? fecha,
+  }) => AjusteCosechaRow(
+    id: id ?? this.id,
+    tenantId: tenantId ?? this.tenantId,
+    creadoEn: creadoEn ?? this.creadoEn,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    eliminado: eliminado ?? this.eliminado,
+    version: version ?? this.version,
+    sincronizado: sincronizado ?? this.sincronizado,
+    dispositivoId: dispositivoId.present
+        ? dispositivoId.value
+        : this.dispositivoId,
+    loteId: loteId ?? this.loteId,
+    clasificacionId: clasificacionId ?? this.clasificacionId,
+    diferenciaCajas: diferenciaCajas ?? this.diferenciaCajas,
+    motivo: motivo.present ? motivo.value : this.motivo,
+    fecha: fecha ?? this.fecha,
+  );
+  AjusteCosechaRow copyWithCompanion(AjustesCosechaCompanion data) {
+    return AjusteCosechaRow(
+      id: data.id.present ? data.id.value : this.id,
+      tenantId: data.tenantId.present ? data.tenantId.value : this.tenantId,
+      creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+      eliminado: data.eliminado.present ? data.eliminado.value : this.eliminado,
+      version: data.version.present ? data.version.value : this.version,
+      sincronizado: data.sincronizado.present
+          ? data.sincronizado.value
+          : this.sincronizado,
+      dispositivoId: data.dispositivoId.present
+          ? data.dispositivoId.value
+          : this.dispositivoId,
+      loteId: data.loteId.present ? data.loteId.value : this.loteId,
+      clasificacionId: data.clasificacionId.present
+          ? data.clasificacionId.value
+          : this.clasificacionId,
+      diferenciaCajas: data.diferenciaCajas.present
+          ? data.diferenciaCajas.value
+          : this.diferenciaCajas,
+      motivo: data.motivo.present ? data.motivo.value : this.motivo,
+      fecha: data.fecha.present ? data.fecha.value : this.fecha,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AjusteCosechaRow(')
+          ..write('id: $id, ')
+          ..write('tenantId: $tenantId, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminado: $eliminado, ')
+          ..write('version: $version, ')
+          ..write('sincronizado: $sincronizado, ')
+          ..write('dispositivoId: $dispositivoId, ')
+          ..write('loteId: $loteId, ')
+          ..write('clasificacionId: $clasificacionId, ')
+          ..write('diferenciaCajas: $diferenciaCajas, ')
+          ..write('motivo: $motivo, ')
+          ..write('fecha: $fecha')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    tenantId,
+    creadoEn,
+    actualizadoEn,
+    eliminado,
+    version,
+    sincronizado,
+    dispositivoId,
+    loteId,
+    clasificacionId,
+    diferenciaCajas,
+    motivo,
+    fecha,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AjusteCosechaRow &&
+          other.id == this.id &&
+          other.tenantId == this.tenantId &&
+          other.creadoEn == this.creadoEn &&
+          other.actualizadoEn == this.actualizadoEn &&
+          other.eliminado == this.eliminado &&
+          other.version == this.version &&
+          other.sincronizado == this.sincronizado &&
+          other.dispositivoId == this.dispositivoId &&
+          other.loteId == this.loteId &&
+          other.clasificacionId == this.clasificacionId &&
+          other.diferenciaCajas == this.diferenciaCajas &&
+          other.motivo == this.motivo &&
+          other.fecha == this.fecha);
+}
+
+class AjustesCosechaCompanion extends UpdateCompanion<AjusteCosechaRow> {
+  final Value<String> id;
+  final Value<String> tenantId;
+  final Value<DateTime> creadoEn;
+  final Value<DateTime> actualizadoEn;
+  final Value<bool> eliminado;
+  final Value<int> version;
+  final Value<bool> sincronizado;
+  final Value<String?> dispositivoId;
+  final Value<String> loteId;
+  final Value<String> clasificacionId;
+  final Value<int> diferenciaCajas;
+  final Value<String?> motivo;
+  final Value<DateTime> fecha;
+  final Value<int> rowid;
+  const AjustesCosechaCompanion({
+    this.id = const Value.absent(),
+    this.tenantId = const Value.absent(),
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminado = const Value.absent(),
+    this.version = const Value.absent(),
+    this.sincronizado = const Value.absent(),
+    this.dispositivoId = const Value.absent(),
+    this.loteId = const Value.absent(),
+    this.clasificacionId = const Value.absent(),
+    this.diferenciaCajas = const Value.absent(),
+    this.motivo = const Value.absent(),
+    this.fecha = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AjustesCosechaCompanion.insert({
+    required String id,
+    required String tenantId,
+    this.creadoEn = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+    this.eliminado = const Value.absent(),
+    this.version = const Value.absent(),
+    this.sincronizado = const Value.absent(),
+    this.dispositivoId = const Value.absent(),
+    required String loteId,
+    required String clasificacionId,
+    required int diferenciaCajas,
+    this.motivo = const Value.absent(),
+    required DateTime fecha,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       tenantId = Value(tenantId),
+       loteId = Value(loteId),
+       clasificacionId = Value(clasificacionId),
+       diferenciaCajas = Value(diferenciaCajas),
+       fecha = Value(fecha);
+  static Insertable<AjusteCosechaRow> custom({
+    Expression<String>? id,
+    Expression<String>? tenantId,
+    Expression<DateTime>? creadoEn,
+    Expression<DateTime>? actualizadoEn,
+    Expression<bool>? eliminado,
+    Expression<int>? version,
+    Expression<bool>? sincronizado,
+    Expression<String>? dispositivoId,
+    Expression<String>? loteId,
+    Expression<String>? clasificacionId,
+    Expression<int>? diferenciaCajas,
+    Expression<String>? motivo,
+    Expression<DateTime>? fecha,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (tenantId != null) 'tenant_id': tenantId,
+      if (creadoEn != null) 'creado_en': creadoEn,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+      if (eliminado != null) 'eliminado': eliminado,
+      if (version != null) 'version': version,
+      if (sincronizado != null) 'sincronizado': sincronizado,
+      if (dispositivoId != null) 'dispositivo_id': dispositivoId,
+      if (loteId != null) 'lote_id': loteId,
+      if (clasificacionId != null) 'clasificacion_id': clasificacionId,
+      if (diferenciaCajas != null) 'diferencia_cajas': diferenciaCajas,
+      if (motivo != null) 'motivo': motivo,
+      if (fecha != null) 'fecha': fecha,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AjustesCosechaCompanion copyWith({
+    Value<String>? id,
+    Value<String>? tenantId,
+    Value<DateTime>? creadoEn,
+    Value<DateTime>? actualizadoEn,
+    Value<bool>? eliminado,
+    Value<int>? version,
+    Value<bool>? sincronizado,
+    Value<String?>? dispositivoId,
+    Value<String>? loteId,
+    Value<String>? clasificacionId,
+    Value<int>? diferenciaCajas,
+    Value<String?>? motivo,
+    Value<DateTime>? fecha,
+    Value<int>? rowid,
+  }) {
+    return AjustesCosechaCompanion(
+      id: id ?? this.id,
+      tenantId: tenantId ?? this.tenantId,
+      creadoEn: creadoEn ?? this.creadoEn,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+      eliminado: eliminado ?? this.eliminado,
+      version: version ?? this.version,
+      sincronizado: sincronizado ?? this.sincronizado,
+      dispositivoId: dispositivoId ?? this.dispositivoId,
+      loteId: loteId ?? this.loteId,
+      clasificacionId: clasificacionId ?? this.clasificacionId,
+      diferenciaCajas: diferenciaCajas ?? this.diferenciaCajas,
+      motivo: motivo ?? this.motivo,
+      fecha: fecha ?? this.fecha,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (tenantId.present) {
+      map['tenant_id'] = Variable<String>(tenantId.value);
+    }
+    if (creadoEn.present) {
+      map['creado_en'] = Variable<DateTime>(creadoEn.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    if (eliminado.present) {
+      map['eliminado'] = Variable<bool>(eliminado.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (sincronizado.present) {
+      map['sincronizado'] = Variable<bool>(sincronizado.value);
+    }
+    if (dispositivoId.present) {
+      map['dispositivo_id'] = Variable<String>(dispositivoId.value);
+    }
+    if (loteId.present) {
+      map['lote_id'] = Variable<String>(loteId.value);
+    }
+    if (clasificacionId.present) {
+      map['clasificacion_id'] = Variable<String>(clasificacionId.value);
+    }
+    if (diferenciaCajas.present) {
+      map['diferencia_cajas'] = Variable<int>(diferenciaCajas.value);
+    }
+    if (motivo.present) {
+      map['motivo'] = Variable<String>(motivo.value);
+    }
+    if (fecha.present) {
+      map['fecha'] = Variable<DateTime>(fecha.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AjustesCosechaCompanion(')
+          ..write('id: $id, ')
+          ..write('tenantId: $tenantId, ')
+          ..write('creadoEn: $creadoEn, ')
+          ..write('actualizadoEn: $actualizadoEn, ')
+          ..write('eliminado: $eliminado, ')
+          ..write('version: $version, ')
+          ..write('sincronizado: $sincronizado, ')
+          ..write('dispositivoId: $dispositivoId, ')
+          ..write('loteId: $loteId, ')
+          ..write('clasificacionId: $clasificacionId, ')
+          ..write('diferenciaCajas: $diferenciaCajas, ')
+          ..write('motivo: $motivo, ')
+          ..write('fecha: $fecha, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -15612,6 +16393,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ComprasCajasTable comprasCajas = $ComprasCajasTable(this);
   late final $AbonosCompraCajasTable abonosCompraCajas =
       $AbonosCompraCajasTable(this);
+  late final $AjustesCosechaTable ajustesCosecha = $AjustesCosechaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15640,6 +16422,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncCursors,
     comprasCajas,
     abonosCompraCajas,
+    ajustesCosecha,
   ];
 }
 
@@ -17066,6 +17849,27 @@ final class $$ClasificacionesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$AjustesCosechaTable, List<AjusteCosechaRow>>
+  _ajustesCosechaRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.ajustesCosecha,
+    aliasName: $_aliasNameGenerator(
+      db.clasificaciones.id,
+      db.ajustesCosecha.clasificacionId,
+    ),
+  );
+
+  $$AjustesCosechaTableProcessedTableManager get ajustesCosechaRefs {
+    final manager = $$AjustesCosechaTableTableManager($_db, $_db.ajustesCosecha)
+        .filter(
+          (f) => f.clasificacionId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_ajustesCosechaRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ClasificacionesTableFilterComposer
@@ -17226,6 +18030,31 @@ class $$ClasificacionesTableFilterComposer
           }) => $$MermasTableFilterComposer(
             $db: $db,
             $table: $db.mermas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> ajustesCosechaRefs(
+    Expression<bool> Function($$AjustesCosechaTableFilterComposer f) f,
+  ) {
+    final $$AjustesCosechaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.ajustesCosecha,
+      getReferencedColumn: (t) => t.clasificacionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AjustesCosechaTableFilterComposer(
+            $db: $db,
+            $table: $db.ajustesCosecha,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -17478,6 +18307,31 @@ class $$ClasificacionesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> ajustesCosechaRefs<T extends Object>(
+    Expression<T> Function($$AjustesCosechaTableAnnotationComposer a) f,
+  ) {
+    final $$AjustesCosechaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.ajustesCosecha,
+      getReferencedColumn: (t) => t.clasificacionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AjustesCosechaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ajustesCosecha,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ClasificacionesTableTableManager
@@ -17498,6 +18352,7 @@ class $$ClasificacionesTableTableManager
             bool loteClasificacionesRefs,
             bool ventaDetallesRefs,
             bool mermasRefs,
+            bool ajustesCosechaRefs,
           })
         > {
   $$ClasificacionesTableTableManager(
@@ -17591,6 +18446,7 @@ class $$ClasificacionesTableTableManager
                 loteClasificacionesRefs = false,
                 ventaDetallesRefs = false,
                 mermasRefs = false,
+                ajustesCosechaRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -17598,6 +18454,7 @@ class $$ClasificacionesTableTableManager
                     if (loteClasificacionesRefs) db.loteClasificaciones,
                     if (ventaDetallesRefs) db.ventaDetalles,
                     if (mermasRefs) db.mermas,
+                    if (ajustesCosechaRefs) db.ajustesCosecha,
                   ],
                   addJoins:
                       <
@@ -17698,6 +18555,27 @@ class $$ClasificacionesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (ajustesCosechaRefs)
+                        await $_getPrefetchedData<
+                          ClasificacionRow,
+                          $ClasificacionesTable,
+                          AjusteCosechaRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ClasificacionesTableReferences
+                              ._ajustesCosechaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ClasificacionesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).ajustesCosechaRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.clasificacionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -17723,6 +18601,7 @@ typedef $$ClasificacionesTableProcessedTableManager =
         bool loteClasificacionesRefs,
         bool ventaDetallesRefs,
         bool mermasRefs,
+        bool ajustesCosechaRefs,
       })
     >;
 typedef $$TrabajadoresTableCreateCompanionBuilder =
@@ -19615,6 +20494,24 @@ final class $$LotesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$AjustesCosechaTable, List<AjusteCosechaRow>>
+  _ajustesCosechaRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.ajustesCosecha,
+    aliasName: $_aliasNameGenerator(db.lotes.id, db.ajustesCosecha.loteId),
+  );
+
+  $$AjustesCosechaTableProcessedTableManager get ajustesCosechaRefs {
+    final manager = $$AjustesCosechaTableTableManager(
+      $_db,
+      $_db.ajustesCosecha,
+    ).filter((f) => f.loteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_ajustesCosechaRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$LotesTableFilterComposer extends Composer<_$AppDatabase, $LotesTable> {
@@ -19842,6 +20739,31 @@ class $$LotesTableFilterComposer extends Composer<_$AppDatabase, $LotesTable> {
           }) => $$PagosManoObraTableFilterComposer(
             $db: $db,
             $table: $db.pagosManoObra,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> ajustesCosechaRefs(
+    Expression<bool> Function($$AjustesCosechaTableFilterComposer f) f,
+  ) {
+    final $$AjustesCosechaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.ajustesCosecha,
+      getReferencedColumn: (t) => t.loteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AjustesCosechaTableFilterComposer(
+            $db: $db,
+            $table: $db.ajustesCosecha,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -20186,6 +21108,31 @@ class $$LotesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> ajustesCosechaRefs<T extends Object>(
+    Expression<T> Function($$AjustesCosechaTableAnnotationComposer a) f,
+  ) {
+    final $$AjustesCosechaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.ajustesCosecha,
+      getReferencedColumn: (t) => t.loteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AjustesCosechaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ajustesCosecha,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$LotesTableTableManager
@@ -20209,6 +21156,7 @@ class $$LotesTableTableManager
             bool mermasRefs,
             bool gastosRefs,
             bool pagosManoObraRefs,
+            bool ajustesCosechaRefs,
           })
         > {
   $$LotesTableTableManager(_$AppDatabase db, $LotesTable table)
@@ -20301,6 +21249,7 @@ class $$LotesTableTableManager
                 mermasRefs = false,
                 gastosRefs = false,
                 pagosManoObraRefs = false,
+                ajustesCosechaRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -20310,6 +21259,7 @@ class $$LotesTableTableManager
                     if (mermasRefs) db.mermas,
                     if (gastosRefs) db.gastos,
                     if (pagosManoObraRefs) db.pagosManoObra,
+                    if (ajustesCosechaRefs) db.ajustesCosecha,
                   ],
                   addJoins:
                       <
@@ -20451,6 +21401,27 @@ class $$LotesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (ajustesCosechaRefs)
+                        await $_getPrefetchedData<
+                          LoteRow,
+                          $LotesTable,
+                          AjusteCosechaRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LotesTableReferences
+                              ._ajustesCosechaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LotesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).ajustesCosechaRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.loteId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -20479,6 +21450,7 @@ typedef $$LotesTableProcessedTableManager =
         bool mermasRefs,
         bool gastosRefs,
         bool pagosManoObraRefs,
+        bool ajustesCosechaRefs,
       })
     >;
 typedef $$LoteClasificacionesTableCreateCompanionBuilder =
@@ -27710,6 +28682,584 @@ typedef $$AbonosCompraCajasTableProcessedTableManager =
       AbonoCompraCajasRow,
       PrefetchHooks Function({bool compraCajasId})
     >;
+typedef $$AjustesCosechaTableCreateCompanionBuilder =
+    AjustesCosechaCompanion Function({
+      required String id,
+      required String tenantId,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<bool> eliminado,
+      Value<int> version,
+      Value<bool> sincronizado,
+      Value<String?> dispositivoId,
+      required String loteId,
+      required String clasificacionId,
+      required int diferenciaCajas,
+      Value<String?> motivo,
+      required DateTime fecha,
+      Value<int> rowid,
+    });
+typedef $$AjustesCosechaTableUpdateCompanionBuilder =
+    AjustesCosechaCompanion Function({
+      Value<String> id,
+      Value<String> tenantId,
+      Value<DateTime> creadoEn,
+      Value<DateTime> actualizadoEn,
+      Value<bool> eliminado,
+      Value<int> version,
+      Value<bool> sincronizado,
+      Value<String?> dispositivoId,
+      Value<String> loteId,
+      Value<String> clasificacionId,
+      Value<int> diferenciaCajas,
+      Value<String?> motivo,
+      Value<DateTime> fecha,
+      Value<int> rowid,
+    });
+
+final class $$AjustesCosechaTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $AjustesCosechaTable, AjusteCosechaRow> {
+  $$AjustesCosechaTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LotesTable _loteIdTable(_$AppDatabase db) => db.lotes.createAlias(
+    $_aliasNameGenerator(db.ajustesCosecha.loteId, db.lotes.id),
+  );
+
+  $$LotesTableProcessedTableManager get loteId {
+    final $_column = $_itemColumn<String>('lote_id')!;
+
+    final manager = $$LotesTableTableManager(
+      $_db,
+      $_db.lotes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_loteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ClasificacionesTable _clasificacionIdTable(_$AppDatabase db) =>
+      db.clasificaciones.createAlias(
+        $_aliasNameGenerator(
+          db.ajustesCosecha.clasificacionId,
+          db.clasificaciones.id,
+        ),
+      );
+
+  $$ClasificacionesTableProcessedTableManager get clasificacionId {
+    final $_column = $_itemColumn<String>('clasificacion_id')!;
+
+    final manager = $$ClasificacionesTableTableManager(
+      $_db,
+      $_db.clasificaciones,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_clasificacionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AjustesCosechaTableFilterComposer
+    extends Composer<_$AppDatabase, $AjustesCosechaTable> {
+  $$AjustesCosechaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get eliminado => $composableBuilder(
+    column: $table.eliminado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get sincronizado => $composableBuilder(
+    column: $table.sincronizado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dispositivoId => $composableBuilder(
+    column: $table.dispositivoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diferenciaCajas => $composableBuilder(
+    column: $table.diferenciaCajas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivo => $composableBuilder(
+    column: $table.motivo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LotesTableFilterComposer get loteId {
+    final $$LotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loteId,
+      referencedTable: $db.lotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotesTableFilterComposer(
+            $db: $db,
+            $table: $db.lotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClasificacionesTableFilterComposer get clasificacionId {
+    final $$ClasificacionesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clasificacionId,
+      referencedTable: $db.clasificaciones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClasificacionesTableFilterComposer(
+            $db: $db,
+            $table: $db.clasificaciones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AjustesCosechaTableOrderingComposer
+    extends Composer<_$AppDatabase, $AjustesCosechaTable> {
+  $$AjustesCosechaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
+    column: $table.creadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get eliminado => $composableBuilder(
+    column: $table.eliminado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get sincronizado => $composableBuilder(
+    column: $table.sincronizado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dispositivoId => $composableBuilder(
+    column: $table.dispositivoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diferenciaCajas => $composableBuilder(
+    column: $table.diferenciaCajas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivo => $composableBuilder(
+    column: $table.motivo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LotesTableOrderingComposer get loteId {
+    final $$LotesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loteId,
+      referencedTable: $db.lotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotesTableOrderingComposer(
+            $db: $db,
+            $table: $db.lotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClasificacionesTableOrderingComposer get clasificacionId {
+    final $$ClasificacionesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clasificacionId,
+      referencedTable: $db.clasificaciones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClasificacionesTableOrderingComposer(
+            $db: $db,
+            $table: $db.clasificaciones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AjustesCosechaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AjustesCosechaTable> {
+  $$AjustesCosechaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get tenantId =>
+      $composableBuilder(column: $table.tenantId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get creadoEn =>
+      $composableBuilder(column: $table.creadoEn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get eliminado =>
+      $composableBuilder(column: $table.eliminado, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<bool> get sincronizado => $composableBuilder(
+    column: $table.sincronizado,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dispositivoId => $composableBuilder(
+    column: $table.dispositivoId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get diferenciaCajas => $composableBuilder(
+    column: $table.diferenciaCajas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get motivo =>
+      $composableBuilder(column: $table.motivo, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fecha =>
+      $composableBuilder(column: $table.fecha, builder: (column) => column);
+
+  $$LotesTableAnnotationComposer get loteId {
+    final $$LotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loteId,
+      referencedTable: $db.lotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClasificacionesTableAnnotationComposer get clasificacionId {
+    final $$ClasificacionesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clasificacionId,
+      referencedTable: $db.clasificaciones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClasificacionesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.clasificaciones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AjustesCosechaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AjustesCosechaTable,
+          AjusteCosechaRow,
+          $$AjustesCosechaTableFilterComposer,
+          $$AjustesCosechaTableOrderingComposer,
+          $$AjustesCosechaTableAnnotationComposer,
+          $$AjustesCosechaTableCreateCompanionBuilder,
+          $$AjustesCosechaTableUpdateCompanionBuilder,
+          (AjusteCosechaRow, $$AjustesCosechaTableReferences),
+          AjusteCosechaRow,
+          PrefetchHooks Function({bool loteId, bool clasificacionId})
+        > {
+  $$AjustesCosechaTableTableManager(
+    _$AppDatabase db,
+    $AjustesCosechaTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AjustesCosechaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AjustesCosechaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AjustesCosechaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> tenantId = const Value.absent(),
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<bool> eliminado = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<bool> sincronizado = const Value.absent(),
+                Value<String?> dispositivoId = const Value.absent(),
+                Value<String> loteId = const Value.absent(),
+                Value<String> clasificacionId = const Value.absent(),
+                Value<int> diferenciaCajas = const Value.absent(),
+                Value<String?> motivo = const Value.absent(),
+                Value<DateTime> fecha = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AjustesCosechaCompanion(
+                id: id,
+                tenantId: tenantId,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminado: eliminado,
+                version: version,
+                sincronizado: sincronizado,
+                dispositivoId: dispositivoId,
+                loteId: loteId,
+                clasificacionId: clasificacionId,
+                diferenciaCajas: diferenciaCajas,
+                motivo: motivo,
+                fecha: fecha,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String tenantId,
+                Value<DateTime> creadoEn = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+                Value<bool> eliminado = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<bool> sincronizado = const Value.absent(),
+                Value<String?> dispositivoId = const Value.absent(),
+                required String loteId,
+                required String clasificacionId,
+                required int diferenciaCajas,
+                Value<String?> motivo = const Value.absent(),
+                required DateTime fecha,
+                Value<int> rowid = const Value.absent(),
+              }) => AjustesCosechaCompanion.insert(
+                id: id,
+                tenantId: tenantId,
+                creadoEn: creadoEn,
+                actualizadoEn: actualizadoEn,
+                eliminado: eliminado,
+                version: version,
+                sincronizado: sincronizado,
+                dispositivoId: dispositivoId,
+                loteId: loteId,
+                clasificacionId: clasificacionId,
+                diferenciaCajas: diferenciaCajas,
+                motivo: motivo,
+                fecha: fecha,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AjustesCosechaTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({loteId = false, clasificacionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (loteId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.loteId,
+                                referencedTable: $$AjustesCosechaTableReferences
+                                    ._loteIdTable(db),
+                                referencedColumn:
+                                    $$AjustesCosechaTableReferences
+                                        ._loteIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (clasificacionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.clasificacionId,
+                                referencedTable: $$AjustesCosechaTableReferences
+                                    ._clasificacionIdTable(db),
+                                referencedColumn:
+                                    $$AjustesCosechaTableReferences
+                                        ._clasificacionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AjustesCosechaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AjustesCosechaTable,
+      AjusteCosechaRow,
+      $$AjustesCosechaTableFilterComposer,
+      $$AjustesCosechaTableOrderingComposer,
+      $$AjustesCosechaTableAnnotationComposer,
+      $$AjustesCosechaTableCreateCompanionBuilder,
+      $$AjustesCosechaTableUpdateCompanionBuilder,
+      (AjusteCosechaRow, $$AjustesCosechaTableReferences),
+      AjusteCosechaRow,
+      PrefetchHooks Function({bool loteId, bool clasificacionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -27763,4 +29313,6 @@ class $AppDatabaseManager {
       $$ComprasCajasTableTableManager(_db, _db.comprasCajas);
   $$AbonosCompraCajasTableTableManager get abonosCompraCajas =>
       $$AbonosCompraCajasTableTableManager(_db, _db.abonosCompraCajas);
+  $$AjustesCosechaTableTableManager get ajustesCosecha =>
+      $$AjustesCosechaTableTableManager(_db, _db.ajustesCosecha);
 }

@@ -161,8 +161,15 @@ Map<String, dynamic> ventaDetalleToJson(VentaDetalle vd) => {
       'venta_id': vd.ventaId,
       'clasificacion_id': vd.clasificacionId,
       'cantidad_cajas': vd.cantidadCajas.valor,
-      'precio_unitario_centavos': vd.precioUnitario.centavos,
-      'subtotal_centavos': vd.subtotal.centavos,
+      // La tabla venta_detalles en Postgres guarda estos dos campos como
+      // NUMERIC decimal (precio_unitario, subtotal) — NO como centavos
+      // entero, a diferencia de casi todo el resto del esquema (esa
+      // inconsistencia de convención quedó documentada, no se resuelve
+      // aquí). El VO Dinero sigue guardando centavos internamente (y así
+      // se persiste en Drift local, sin cambios); esta conversión SOLO
+      // ocurre en la frontera hacia Supabase.
+      'precio_unitario': vd.precioUnitario.centavos / 100,
+      'subtotal': vd.subtotal.centavos / 100,
     };
 
 // ===================================================================
@@ -190,8 +197,13 @@ VentaDetallesCompanion ventaDetalleDesdeRemoto(Map<String, dynamic> j) =>
       ventaId: j['venta_id'] as String,
       clasificacionId: j['clasificacion_id'] as String,
       cantidadCajas: j['cantidad_cajas'] as int,
-      precioUnitarioCentavos: j['precio_unitario_centavos'] as int,
-      subtotalCentavos: j['subtotal_centavos'] as int,
+      // Espejo exacto de ventaDetalleToJson(): Postgres devuelve
+      // precio_unitario/subtotal como NUMERIC decimal — se reconvierte a
+      // centavos entero aquí porque Drift local sigue guardando estos
+      // campos en centavos (VentaDetallesCompanion no cambió).
+      precioUnitarioCentavos:
+          ((j['precio_unitario'] as num) * 100).round(),
+      subtotalCentavos: ((j['subtotal'] as num) * 100).round(),
       creadoEn: Value(DateTime.parse(j['creado_en'] as String)),
       actualizadoEn: Value(DateTime.parse(j['actualizado_en'] as String)),
       eliminado: Value(j['eliminado'] as bool),

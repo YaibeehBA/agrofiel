@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:agrofield_app/domain/entities/catalogos.dart';
 
 import '../../data/local/database.dart';
 import '../../data/remote/supabase_client_provider.dart';
 import '../../data/remote/supabase_remote_writer.dart';
+import '../../data/repositories_impl/perfil_negocio_repository_impl.dart';
 import '../../data/repositories_impl/sector_repository_impl.dart';
 import '../../data/repositories_impl/cultivo_repository_impl.dart';
 import '../../data/repositories_impl/clasificacion_repository_impl.dart';
@@ -16,16 +19,21 @@ import '../../data/repositories_impl/merma_repository_impl.dart';
 import '../../data/repositories_impl/movimiento_caja_repository_impl.dart';
 import '../../data/repositories_impl/compra_cajas_repository_impl.dart';
 import '../../data/repositories_impl/abono_compra_cajas_repository_impl.dart';
+import '../../data/repositories_impl/ajuste_cosecha_repository_impl.dart';
 import '../../data/repositories_impl/gasto_repository_impl.dart';
 import '../../data/repositories_impl/pago_mano_obra_repository_impl.dart';
 import '../../data/repositories_impl/drift_transaction_runner.dart';
 import '../../domain/repositories/repositorios_catalogo.dart';
+import '../../domain/repositories/perfil_negocio_repository.dart';
 import '../../domain/repositories/repositorios_transaccionales.dart';
 import '../../domain/repositories/transaction_runner.dart';
 import '../../sync/engine/resolvedor_conflictos_catalogo.dart';
 import '../../sync/engine/sync_engine.dart';
 import '../../sync/pull/pull_service.dart';
 import '../../sync/connectivity/connectivity_sync_trigger.dart';
+import '../../application/auth/registrar_perfil_negocio.dart';
+import '../../application/auth/resolver_perfil_negocio.dart';
+import '../../application/auth/actualizar_perfil_negocio.dart';
 import '../../application/catalogos/casos_uso_sector.dart';
 import '../../application/catalogos/casos_uso_cultivo.dart';
 import '../../application/catalogos/casos_uso_clasificacion.dart';
@@ -36,6 +44,9 @@ import '../../application/catalogos/casos_uso_actividad.dart';
 import '../../application/catalogos/sembrar_clasificaciones_estandar.dart';
 import '../../application/lotes/registrar_cosecha.dart';
 import '../../application/lotes/cerrar_lote.dart';
+import '../../application/lotes/consultas_lote.dart';
+import '../../application/lotes/ajustar_cosecha.dart';
+import '../../application/ventas/anular_venta.dart';
 import '../../application/ventas/registrar_venta.dart';
 import '../../application/mermas/registrar_merma.dart';
 import '../../application/inventario_cajas/casos_uso_inventario_cajas.dart';
@@ -79,12 +90,37 @@ final transactionRunnerProvider = Provider<TransactionRunner>((ref) {
   return DriftTransactionRunner(ref.watch(appDatabaseProvider));
 });
 
-
-/// override por `SesionActualSupabase` real una vez exista la pantalla de
-/// autenticación. Hasta entonces, TODA la app corre contra un tenant fake
-/// — suficiente para construir y probar pantallas, no apto para producción.
 final sesionActualProvider = Provider<SesionActual>((ref) {
   return const SesionActualFake();
+});
+
+/// Stream reactivo de estado de autenticación — `AuthGate` (presentation)
+/// lo observa para decidir si muestra `LoginScreen` o `MainShell`. El
+/// valor real de `sesionActualProvider` (`SesionActualSupabase`, no el
+/// Fake de arriba) se inyecta como OVERRIDE en `main.dart`.
+final authStateChangesProvider = StreamProvider<AuthState>((ref) {
+  return supabaseClient.auth.onAuthStateChange;
+});
+
+final perfilNegocioRepositoryProvider = Provider<PerfilNegocioRepository>((ref) {
+  return PerfilNegocioRepositoryImpl(ref.watch(appDatabaseProvider), supabaseClient);
+});
+
+final registrarPerfilNegocioProvider = Provider<RegistrarPerfilNegocio>((ref) {
+  return RegistrarPerfilNegocio(
+      ref.watch(perfilNegocioRepositoryProvider), ref.watch(sesionActualProvider));
+});
+
+final resolverPerfilNegocioProvider = Provider<ResolverPerfilNegocio>((ref) {
+  return ResolverPerfilNegocio(
+      ref.watch(perfilNegocioRepositoryProvider), ref.watch(sesionActualProvider));
+});
+final actualizarPerfilNegocioProvider = Provider<ActualizarPerfilNegocio>((ref) {
+  return ActualizarPerfilNegocio(ref.watch(perfilNegocioRepositoryProvider));
+});
+final perfilNegocioActualProvider =
+    FutureProvider.autoDispose<PerfilNegocio?>((ref) {
+  return ref.watch(resolverPerfilNegocioProvider).ejecutar();
 });
 
 // ============================================================
@@ -178,6 +214,12 @@ final pagoManoObraRepositoryProvider = Provider<PagoManoObraRepository>((ref) {
   return PagoManoObraRepositoryImpl(ref.watch(appDatabaseProvider));
 });
 
+/// Nuevo — ledger de correcciones a la cosecha ya registrada.
+final ajusteCosechaRepositoryProvider =
+    Provider<AjusteCosechaRepository>((ref) {
+  return AjusteCosechaRepositoryImpl(ref.watch(appDatabaseProvider));
+});
+
 // ============================================================
 // Casos de uso — Sector (catálogo)
 // ============================================================
@@ -195,9 +237,19 @@ final eliminarSectorProvider = Provider<EliminarSector>((ref) {
   return EliminarSector(ref.watch(sectorRepositoryProvider));
 });
 
+final reactivarSectorProvider = Provider<ReactivarSector>((ref) {
+  return ReactivarSector(ref.watch(sectorRepositoryProvider));
+});
+
 final consultarSectoresActivosProvider =
     Provider<ConsultarSectoresActivos>((ref) {
   return ConsultarSectoresActivos(
+      ref.watch(sectorRepositoryProvider), ref.watch(sesionActualProvider));
+});
+
+final consultarSectoresEliminadosProvider =
+    Provider<ConsultarSectoresEliminados>((ref) {
+  return ConsultarSectoresEliminados(
       ref.watch(sectorRepositoryProvider), ref.watch(sesionActualProvider));
 });
 
@@ -262,7 +314,26 @@ final cerrarLoteProvider = Provider<CerrarLote>((ref) {
     ref.watch(loteRepositoryProvider),
     ref.watch(ventaRepositoryProvider),
     ref.watch(mermaRepositoryProvider),
+    ref.watch(ajusteCosechaRepositoryProvider),
   );
+});
+
+/// Nuevo — corrección de cosecha ya registrada, sin editar el original.
+final ajustarCosechaProvider = Provider<AjustarCosecha>((ref) {
+  return AjustarCosecha(
+    ref.watch(ajusteCosechaRepositoryProvider),
+    ref.watch(loteRepositoryProvider),
+    ref.watch(ventaRepositoryProvider),
+    ref.watch(mermaRepositoryProvider),
+    ref.watch(movimientoCajaRepositoryProvider),
+    ref.watch(transactionRunnerProvider),
+    ref.watch(sesionActualProvider),
+  );
+});
+
+final consultarAjustesCosechaProvider =
+    Provider<ConsultarAjustesCosecha>((ref) {
+  return ConsultarAjustesCosecha(ref.watch(ajusteCosechaRepositoryProvider));
 });
 
 // ============================================================
@@ -290,6 +361,7 @@ final registrarVentaProvider = Provider<RegistrarVenta>((ref) {
     ref.watch(movimientoCajaRepositoryProvider),
     ref.watch(loteRepositoryProvider),
     ref.watch(mermaRepositoryProvider),
+    ref.watch(ajusteCosechaRepositoryProvider),
     ref.watch(transactionRunnerProvider),
     ref.watch(sesionActualProvider),
   );
@@ -301,10 +373,17 @@ final registrarMermaProvider = Provider<RegistrarMerma>((ref) {
       ref.watch(movimientoCajaRepositoryProvider),
       ref.watch(loteRepositoryProvider),
       ref.watch(ventaRepositoryProvider),
+      ref.watch(ajusteCosechaRepositoryProvider),
       ref.watch(transactionRunnerProvider),
       ref.watch(sesionActualProvider));
 });
 
+final anularVentaProvider = Provider<AnularVenta>((ref) {
+  return AnularVenta(
+      ref.watch(ventaRepositoryProvider),
+      ref.watch(loteRepositoryProvider),
+      ref.watch(sesionActualProvider));
+});
 // ============================================================
 // Casos de uso — Inventario de cajas
 // ============================================================
@@ -416,7 +495,9 @@ final registrarGastoProvider = Provider<RegistrarGasto>((ref) {
 
 final anularGastoProvider = Provider<AnularGasto>((ref) {
   return AnularGasto(
-      ref.watch(gastoRepositoryProvider), ref.watch(sesionActualProvider));
+      ref.watch(gastoRepositoryProvider),
+      ref.watch(loteRepositoryProvider),
+      ref.watch(sesionActualProvider));
 });
 
 final consultarGastosPorLoteProvider = Provider<ConsultarGastosPorLote>((ref) {
@@ -439,7 +520,9 @@ final registrarPagoManoObraProvider = Provider<RegistrarPagoManoObra>((ref) {
 
 final anularPagoManoObraProvider = Provider<AnularPagoManoObra>((ref) {
   return AnularPagoManoObra(
-      ref.watch(pagoManoObraRepositoryProvider), ref.watch(sesionActualProvider));
+      ref.watch(pagoManoObraRepositoryProvider),
+      ref.watch(loteRepositoryProvider),
+      ref.watch(sesionActualProvider));
 });
 
 final consultarPagosPorLoteProvider = Provider<ConsultarPagosPorLote>((ref) {

@@ -1,13 +1,14 @@
 // Cada enum incluye `.valorDb` y `fromValorDb()` para mapear exactamente
-// contra los valores TEXT almacenados en Drift/Postgres. 
+// contra los valores TEXT almacenados en Drift/Postgres.
 //Esta conversión ocurre solo en los mappers de
 // la capa data — el resto del dominio y la aplicación usan estos enums.
 
 enum ModalidadPago {
-  jornalCompleto('jornal_completo'),
-  medioJornal('medio_jornal'),
+  jornalCompleto('dia_completo'),
+  medioJornal('medio_dia'),
   porHoras('por_horas'),
   porTarea('por_tarea');
+ 
 
   final String valorDb;
   const ModalidadPago(this.valorDb);
@@ -54,12 +55,21 @@ enum TipoClasificacion {
 /// de cartón, una dañada se descarta para siempre — no hay
 /// `entra_reparacion`/`sale_reparacion`. No reabrir sin aprobación
 /// explícita del usuario.
+///
+/// `ajusteCosechaAumento`/`ajusteCosechaDisminucion` (nuevos): reflejan en
+/// el inventario físico de cajas una corrección posterior a la cosecha
+/// (ver domain/entities/ajuste_cosecha.dart). Un aumento se comporta como
+/// una salida adicional de cajas (mismo efecto que salidaCosecha); una
+/// disminución se comporta como un retorno (mismo efecto que
+/// retornoVenta/retornoMerma) — ver CalculadoraInventarioCajas.
 enum TipoMovimientoCaja {
   entradaCompra('entrada_compra'),
   salidaCosecha('salida_cosecha'),
   retornoVenta('retorno_venta'),
   retornoMerma('retorno_merma'),
-  danada('dañada');
+  danada('dañada'),
+  ajusteCosechaAumento('ajuste_cosecha_aumento'),
+  ajusteCosechaDisminucion('ajuste_cosecha_disminucion');
 
   final String valorDb;
   const TipoMovimientoCaja(this.valorDb);

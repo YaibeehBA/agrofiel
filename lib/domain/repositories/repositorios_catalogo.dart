@@ -8,6 +8,13 @@ abstract interface class SectorRepository {
   Future<void> actualizar(Sector sector);
   Future<void> eliminar(String id);
   Future<List<Sector>> obtenerActivos(String tenantId);
+
+  /// Sectores eliminados (`eliminado = true`) — para la pantalla de
+  /// Configuración, donde el usuario puede reactivarlos.
+  Future<List<Sector>> obtenerEliminados(String tenantId);
+
+  /// Inverso exacto de `eliminar()` — vuelve a poner `eliminado = false`.
+  Future<void> reactivar(String id);
 }
 
 abstract interface class CultivoRepository {
